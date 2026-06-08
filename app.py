@@ -288,6 +288,7 @@ def files_save():
     if not target:
         return jsonify({'ok': False, 'error': 'Path outside allowed directory'})
     try:
+        os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, 'w') as f:
             f.write(content)
         return jsonify({'ok': True})
@@ -325,12 +326,37 @@ def files_create():
         return jsonify({'ok': False, 'error': 'File already exists'})
 
     templates = {
-        'dockerfile': 'FROM ubuntu:latest\nRUN apt-get update && apt-get install -y --no-install-recommends \\\n    ca-certificates \\\n    && rm -rf /var/lib/apt/lists/*\nCMD ["/bin/bash"]\n',
-        'compose': 'version: \'3.8\'\nservices:\n  app:\n    image: nginx:latest\n    ports:\n      - "80:80"\n',
-        'swarm': 'version: \'3.8\'\nservices:\n  app:\n    image: nginx:latest\n    deploy:\n      replicas: 3\n      restart_policy:\n        condition: any\n    ports:\n      - "80:80"\n',
+        'dockerfile': (
+            'FROM ubuntu:latest\n'
+            'RUN apt-get update && apt-get install -y --no-install-recommends \\\n'
+            '    ca-certificates \\\n'
+            '    && rm -rf /var/lib/apt/lists/*\n'
+            'CMD ["/bin/bash"]\n'
+        ),
+        'compose': (
+            "version: '3.8'\n"
+            "services:\n"
+            "  app:\n"
+            "    image: nginx:latest\n"
+            "    ports:\n"
+            '      - "80:80"\n'
+        ),
+        'swarm': (
+            "version: '3.8'\n"
+            "services:\n"
+            "  app:\n"
+            "    image: nginx:latest\n"
+            "    deploy:\n"
+            "      replicas: 3\n"
+            "      restart_policy:\n"
+            "        condition: any\n"
+            "    ports:\n"
+            '      - "80:80"\n'
+        ),
     }
     content = templates.get(template_key, '')
     try:
+        os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, 'w') as f:
             f.write(content)
         return jsonify({'ok': True})
