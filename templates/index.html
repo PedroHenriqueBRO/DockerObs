@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DockerObs — Docker Monitoring & Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css">
     <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 </head>
@@ -12,28 +15,45 @@
         <!-- ═══ SIDEBAR ═══ -->
         <aside id="sidebar">
             <div class="sidebar-header">
-                <div class="logo">🐳</div>
+                <div class="logo">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M22 4L28 12H16L22 4Z" fill="url(#logoGrad)"/>
+                        <rect x="14" y="12" width="16" height="8" rx="2" fill="url(#logoGrad)"/>
+                        <rect x="16" y="20" width="12" height="14" rx="2" fill="url(#logoGrad)"/>
+                        <circle cx="22" cy="27" r="3" fill="#050508"/>
+                        <defs>
+                            <linearGradient id="logoGrad" x1="0" y1="0" x2="44" y2="44">
+                                <stop offset="0%" stop-color="#c084fc"/>
+                                <stop offset="50%" stop-color="#a855f7"/>
+                                <stop offset="100%" stop-color="#7e22ce"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
                 <h1 class="app-title">DockerObs</h1>
             </div>
             <hr class="sidebar-divider">
             <nav id="nav">
                 <a class="nav-item active" href="#observabilidade" data-section="observabilidade">
-                    <span class="nav-icon">📊</span>
+                    <span class="nav-icon">◈</span>
                     <span>Observabilidade Geral</span>
                 </a>
                 <a class="nav-item" href="#dockerfile" data-section="dockerfile">
-                    <span class="nav-icon">📄</span>
+                    <span class="nav-icon">▣</span>
                     <span>DockerFile</span>
                 </a>
                 <a class="nav-item" href="#compose" data-section="compose">
-                    <span class="nav-icon">📦</span>
+                    <span class="nav-icon">⧉</span>
                     <span>DockerCompose</span>
                 </a>
                 <a class="nav-item" href="#swarm" data-section="swarm">
-                    <span class="nav-icon">🐝</span>
+                    <span class="nav-icon">⬡</span>
                     <span>DockerSwarm</span>
                 </a>
             </nav>
+            <div id="connection-status" class="connection-status disconnected">
+                <span class="status-dot disconnected"></span> Conectando...
+            </div>
         </aside>
 
         <!-- ═══ MAIN CONTENT ═══ -->
@@ -41,13 +61,13 @@
 
             <!-- ── Section 1: Observabilidade ── -->
             <section id="section-observabilidade" class="section active">
-                <h2 class="section-title">📊 Observabilidade Geral</h2>
+                <h2 class="section-title">Observabilidade Geral</h2>
                 <div class="cards-grid">
                     <!-- docker ps -->
                     <div class="card" data-card="ps">
                         <div class="card-header">
                             <h3>docker ps</h3>
-                            <button class="btn-refresh" onclick="refreshCard('ps')" title="Atualizar">🔄</button>
+                            <button class="btn-refresh" onclick="refreshCard('ps')" title="Atualizar">↻</button>
                         </div>
                         <div class="card-body" id="card-ps">
                             <div class="loading">Carregando...</div>
@@ -58,7 +78,7 @@
                     <div class="card" data-card="ps-all">
                         <div class="card-header">
                             <h3>docker container ls -a</h3>
-                            <button class="btn-refresh" onclick="refreshCard('ps-all')" title="Atualizar">🔄</button>
+                            <button class="btn-refresh" onclick="refreshCard('ps-all')" title="Atualizar">↻</button>
                         </div>
                         <div class="card-body" id="card-ps-all">
                             <div class="loading">Carregando...</div>
@@ -69,7 +89,7 @@
                     <div class="card" data-card="images">
                         <div class="card-header">
                             <h3>docker image ls</h3>
-                            <button class="btn-refresh" onclick="refreshCard('images')" title="Atualizar">🔄</button>
+                            <button class="btn-refresh" onclick="refreshCard('images')" title="Atualizar">↻</button>
                         </div>
                         <div class="card-body" id="card-images">
                             <div class="loading">Carregando...</div>
@@ -80,7 +100,7 @@
                     <div class="card" data-card="volumes">
                         <div class="card-header">
                             <h3>docker volume ls</h3>
-                            <button class="btn-refresh" onclick="refreshCard('volumes')" title="Atualizar">🔄</button>
+                            <button class="btn-refresh" onclick="refreshCard('volumes')" title="Atualizar">↻</button>
                         </div>
                         <div class="card-body" id="card-volumes">
                             <div class="loading">Carregando...</div>
@@ -91,7 +111,7 @@
                     <div class="card" data-card="networks">
                         <div class="card-header">
                             <h3>docker network ls</h3>
-                            <button class="btn-refresh" onclick="refreshCard('networks')" title="Atualizar">🔄</button>
+                            <button class="btn-refresh" onclick="refreshCard('networks')" title="Atualizar">↻</button>
                         </div>
                         <div class="card-body" id="card-networks">
                             <div class="loading">Carregando...</div>
@@ -101,7 +121,7 @@
                     <!-- docker stats -->
                     <div class="card" data-card="stats">
                         <div class="card-header">
-                            <h3>docker container stats <span class="live-badge">🔴 LIVE</span></h3>
+                            <h3>docker container stats <span class="live-badge">● LIVE</span></h3>
                         </div>
                         <div class="card-body" id="card-stats">
                             <div class="loading">Aguardando dados...</div>
@@ -112,7 +132,7 @@
 
             <!-- ── Section 2: DockerFile ── -->
             <section id="section-dockerfile" class="section">
-                <h2 class="section-title">📄 DockerFile</h2>
+                <h2 class="section-title">DockerFile</h2>
                 <div class="file-manager">
                     <div class="file-browser-panel">
                         <div class="pwd-display" id="pwd-dockerfile">📁 /</div>
@@ -122,11 +142,17 @@
                         <div class="file-actions">
                             <div class="action-row">
                                 <input type="text" id="new-folder-dockerfile" placeholder="Nome da pasta" class="action-input">
-                                <button onclick="createFolder('dockerfile')" class="btn-icon" title="Criar pasta">📁</button>
+                                <button onclick="createFolder('dockerfile')" class="btn-icon" title="Criar pasta">▣</button>
                             </div>
                             <div class="action-row">
                                 <input type="text" id="new-file-dockerfile" placeholder="Nome do Dockerfile" class="action-input">
-                                <button onclick="createDockerfile('dockerfile')" class="btn-icon" title="Criar Dockerfile">🐳</button>
+                                <button onclick="createDockerfile('dockerfile')" class="btn-icon" title="Criar Dockerfile">+</button>
+                            </div>
+                            <div class="action-row rm-row">
+                                <label class="flag-check rm-flag">
+                                    <input type="checkbox" id="rm-mode-dockerfile" onchange="toggleRmMode('dockerfile')">
+                                    <span class="rm-label">✕ -rm</span>
+                                </label>
                             </div>
                         </div>
                     </div>
@@ -148,7 +174,7 @@
                                     <input type="text" id="dockerfile-path-dockerfile" placeholder="caminho/Dockerfile" class="flag-input">
                                 </label>
                             </div>
-                            <button onclick="buildDockerfile()" class="btn-primary">🔨 BUILD</button>
+                            <button onclick="buildDockerfile()" class="btn-primary">⚙ BUILD</button>
                             <div class="build-log" id="build-log-dockerfile" style="display:none;">
                                 <pre class="log-output" id="log-output-dockerfile"></pre>
                             </div>
@@ -159,7 +185,7 @@
 
             <!-- ── Section 3: DockerCompose ── -->
             <section id="section-compose" class="section">
-                <h2 class="section-title">📦 DockerCompose</h2>
+                <h2 class="section-title">DockerCompose</h2>
                 <div class="file-manager">
                     <div class="file-browser-panel">
                         <div class="pwd-display" id="pwd-compose">📁 /</div>
@@ -169,11 +195,17 @@
                         <div class="file-actions">
                             <div class="action-row">
                                 <input type="text" id="new-folder-compose" placeholder="Nome da pasta" class="action-input">
-                                <button onclick="createFolder('compose')" class="btn-icon" title="Criar pasta">📁</button>
+                                <button onclick="createFolder('compose')" class="btn-icon" title="Criar pasta">▣</button>
                             </div>
                             <div class="action-row">
                                 <input type="text" id="new-file-compose" placeholder="Nome do Compose (.yml)" class="action-input">
-                                <button onclick="createComposeFile()" class="btn-icon" title="Criar Compose">🐳</button>
+                                <button onclick="createComposeFile()" class="btn-icon" title="Criar Compose">+</button>
+                            </div>
+                            <div class="action-row rm-row">
+                                <label class="flag-check rm-flag">
+                                    <input type="checkbox" id="rm-mode-compose" onchange="toggleRmMode('compose')">
+                                    <span class="rm-label">✕ -rm</span>
+                                </label>
                             </div>
                         </div>
                     </div>
@@ -196,8 +228,8 @@
                                 </label>
                             </div>
                             <div class="compose-buttons">
-                                <button onclick="composeUp()" class="btn-primary">⬆ UP</button>
-                                <button onclick="composeDown()" class="btn-danger">⬇ DOWN</button>
+                                <button onclick="composeUp()" class="btn-primary">▲ UP</button>
+                                <button onclick="composeDown()" class="btn-danger">▼ DOWN</button>
                             </div>
                             <div class="build-log" id="log-compose" style="display:none;">
                                 <pre class="log-output" id="log-output-compose"></pre>
@@ -209,14 +241,14 @@
 
             <!-- ── Section 4: DockerSwarm ── -->
             <section id="section-swarm" class="section">
-                <h2 class="section-title">🐝 DockerSwarm</h2>
+                <h2 class="section-title">DockerSwarm</h2>
 
                 <div class="swarm-layout">
                     <!-- Swarm Observability -->
                     <div class="swarm-observability">
                         <h3>Observabilidade Swarm</h3>
-                        <button onclick="swarmInit()" class="btn-primary">🔄 Swarm Init</button>
-                        <button onclick="refreshSwarmServices()" class="btn-secondary">🔄 Service LS</button>
+                        <button onclick="swarmInit()" class="btn-primary">↻ Swarm Init</button>
+                        <button onclick="refreshSwarmServices()" class="btn-secondary">↻ Service LS</button>
                         <div id="swarm-init-result"></div>
 
                         <h4>docker service ls</h4>
@@ -228,7 +260,7 @@
                         <h4>docker stack services</h4>
                         <div class="stack-services-row">
                             <input type="text" id="stack-name-input" placeholder="Nome do stack" class="action-input">
-                            <button onclick="refreshStackServices()" class="btn-secondary">🔍 Buscar</button>
+                            <button onclick="refreshStackServices()" class="btn-secondary">⊙ Buscar</button>
                         </div>
                         <div class="swarm-card" id="swarm-stack-services"><div class="muted">Informe o nome e clique em Buscar</div></div>
                     </div>
@@ -243,11 +275,17 @@
                             <div class="file-actions">
                                 <div class="action-row">
                                     <input type="text" id="new-folder-swarm" placeholder="Nome da pasta" class="action-input">
-                                    <button onclick="createFolder('swarm')" class="btn-icon" title="Criar pasta">📁</button>
+                                    <button onclick="createFolder('swarm')" class="btn-icon" title="Criar pasta">▣</button>
                                 </div>
                                 <div class="action-row">
                                     <input type="text" id="new-file-swarm" placeholder="Nome do Swarm (.yml)" class="action-input">
-                                    <button onclick="createSwarmFile()" class="btn-icon" title="Criar Swarm file">🐳</button>
+                                    <button onclick="createSwarmFile()" class="btn-icon" title="Criar Swarm file">+</button>
+                                </div>
+                                <div class="action-row rm-row">
+                                    <label class="flag-check rm-flag">
+                                        <input type="checkbox" id="rm-mode-swarm" onchange="toggleRmMode('swarm')">
+                                        <span class="rm-label">✕ -rm</span>
+                                    </label>
                                 </div>
                             </div>
                         </div>
@@ -269,7 +307,7 @@
                                         <input type="text" id="stack-name-deploy" placeholder="meu-stack" class="flag-input">
                                     </div>
                                 </div>
-                                <button onclick="swarmDeploy()" class="btn-primary">🚀 DEPLOY</button>
+                                <button onclick="swarmDeploy()" class="btn-primary">⤴ DEPLOY</button>
                                 <div class="build-log" id="log-swarm" style="display:none;">
                                     <pre class="log-output" id="log-output-swarm"></pre>
                                 </div>
@@ -305,7 +343,7 @@
 
     <!-- ═══ FOOTER ═══ -->
     <footer id="app-footer">
-        Auditoria: <a href="https://github.com/PedroHenriqueBRO" target="_blank" class="footer-link">Pedro Reis · github.com/PedroHenriqueBRO</a>
+        <a href="https://github.com/PedroHenriqueBRO" target="_blank" class="footer-link">Pedro Reis · github.com/PedroHenriqueBRO</a>
     </footer>
 
     <!-- ═══ SCRIPTS ═══ -->
