@@ -338,17 +338,17 @@ def files_create():
         return jsonify({'ok': False, 'error': str(e)})
 
 
-# ── Docker Compose API ──────────────────────────────────────────────────
+# ── Docker Compose Socket.IO Events ─────────────────────────────────────
 
-@app.route('/api/docker/compose-up', methods=['POST'])
-def compose_up():
-    data = request.get_json(force=True)
+@socketio.on('compose:up')
+def handle_compose_up(data):
     file = data.get('file', '')
     flags = data.get('flags', {})
     base = get_base_dir('compose')
     target = safe_path(base, file)
     if not target or not os.path.isfile(target):
-        return jsonify({'ok': False, 'error': 'Compose file not found'})
+        emit('compose:output', {'line': '❌ Compose file not found', 'done': True, 'exit_code': 1})
+        return
 
     cmd = ['docker', 'compose', '-f', target, 'up']
     if flags.get('d'):
@@ -358,24 +358,22 @@ def compose_up():
     if flags.get('force_recreate'):
         cmd.append('--force-recreate')
 
-    # Run in background thread, stream output
     thread = threading.Thread(
         target=docker_run_streaming,
         args=(cmd, 'compose:output', request.sid),
         daemon=True
     )
     thread.start()
-    return jsonify({'ok': True, 'message': 'Compose up started'})
 
 
-@app.route('/api/docker/compose-down', methods=['POST'])
-def compose_down():
-    data = request.get_json(force=True)
+@socketio.on('compose:down')
+def handle_compose_down(data):
     file = data.get('file', '')
     base = get_base_dir('compose')
     target = safe_path(base, file)
     if not target or not os.path.isfile(target):
-        return jsonify({'ok': False, 'error': 'Compose file not found'})
+        emit('compose:output', {'line': '❌ Compose file not found', 'done': True, 'exit_code': 1})
+        return
 
     cmd = ['docker', 'compose', '-f', target, 'down']
     thread = threading.Thread(
@@ -384,7 +382,6 @@ def compose_down():
         daemon=True
     )
     thread.start()
-    return jsonify({'ok': True, 'message': 'Compose down started'})
 
 
 # ── Docker Swarm API ────────────────────────────────────────────────────
@@ -415,15 +412,17 @@ def docker_stack_services():
     return jsonify(result)
 
 
-@app.route('/api/docker/stack-deploy', methods=['POST'])
-def stack_deploy():
-    data = request.get_json(force=True)
+# ── Swarm Deploy Socket.IO Event ────────────────────────────────────────
+
+@socketio.on('deploy:start')
+def handle_deploy(data):
     file = data.get('file', '')
     stack_name = data.get('stack_name', '')
     base = get_base_dir('swarm')
     target = safe_path(base, file)
     if not target or not os.path.isfile(target):
-        return jsonify({'ok': False, 'error': 'Swarm file not found'})
+        emit('deploy:output', {'line': '❌ Swarm file not found', 'done': True, 'exit_code': 1})
+        return
 
     cmd = ['docker', 'stack', 'deploy', '-c', target, stack_name]
     thread = threading.Thread(
@@ -432,14 +431,12 @@ def stack_deploy():
         daemon=True
     )
     thread.start()
-    return jsonify({'ok': True, 'message': 'Stack deploy started'})
 
 
-# ── Build API ───────────────────────────────────────────────────────────
+# ── Build Socket.IO Event ───────────────────────────────────────────────
 
-@app.route('/api/docker/build', methods=['POST'])
-def docker_build():
-    data = request.get_json(force=True)
+@socketio.on('build:start')
+def handle_build(data):
     workdir = data.get('workdir', '')
     tag = data.get('tag', '')
     dockerfile = data.get('dockerfile', '')
@@ -448,7 +445,8 @@ def docker_build():
 
     build_dir = safe_path(base, workdir) if workdir else base
     if not build_dir:
-        return jsonify({'ok': False, 'error': 'Path outside allowed directory'})
+        emit('build:output', {'line': '❌ Path outside allowed directory', 'done': True, 'exit_code': 1})
+        return
 
     cmd = ['docker', 'build']
     if tag:
@@ -465,7 +463,6 @@ def docker_build():
         daemon=True
     )
     thread.start()
-    return jsonify({'ok': True, 'message': 'Build started'})
 
 
 # ── Socket.IO Events ────────────────────────────────────────────────────

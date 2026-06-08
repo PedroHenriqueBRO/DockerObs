@@ -30,6 +30,13 @@ async function loadFileList(section) {
     let html = '';
     const entries = data.entries || [];
 
+    // Show ".." to go up if not at root
+    if (state.pwd) {
+        html += `<div class="file-item dir" onclick="navigateDir('${section}', '..')">
+            <span class="file-icon">🔙</span> ..
+        </div>`;
+    }
+
     // Show directories first
     const dirs = entries.filter(e => e.is_dir);
     const files = entries.filter(e => !e.is_dir);
@@ -63,7 +70,20 @@ function isComposeOrSwarmFile(name) {
 
 function navigateDir(section, dirName) {
     const state = fileState[section];
-    const newPath = state.pwd ? `${state.pwd}/${dirName}` : dirName;
+    let newPath;
+    if (dirName === '..') {
+        // Go up one level
+        const parts = state.pwd.split('/').filter(Boolean);
+        parts.pop();
+        newPath = parts.join('/');
+        // Prevent going above the section's base directory
+        if (newPath.startsWith('..')) {
+            showError('Não é possível navegar acima do diretório base da seção');
+            return;
+        }
+    } else {
+        newPath = state.pwd ? `${state.pwd}/${dirName}` : dirName;
+    }
     state.pwd = newPath;
     loadFileList(section);
 }
@@ -251,6 +271,7 @@ async function buildDockerfile() {
 
     // Register socket listener for build output
     if (typeof socket !== 'undefined') {
+        socket.off('build:output');
         socket.on('build:output', (data) => {
             if (data.line) {
                 outputEl.textContent += data.line + '\n';
@@ -264,19 +285,16 @@ async function buildDockerfile() {
                 }
             }
         });
-    }
 
-    // Start build
-    const result = await apiPost('/api/docker/build', {
-        section: 'dockerfile',
-        workdir,
-        tag: flagT ? tag : '',
-        dockerfile: flagF ? dockerfile : '',
-    });
-
-    if (!result.ok) {
-        outputEl.textContent += `\nErro: ${result.error}\n`;
-        showError(result.error);
+        // Start build via Socket.IO
+        socket.emit('build:start', {
+            section: 'dockerfile',
+            workdir,
+            tag: flagT ? tag : '',
+            dockerfile: flagF ? dockerfile : '',
+        });
+    } else {
+        outputEl.textContent += '\n❌ Socket.IO não conectado\n';
     }
 }
 
@@ -314,10 +332,11 @@ async function composeUp() {
                 }
             }
         });
-    }
 
-    const result = await apiPost('/api/docker/compose-up', { file: state.currentFile, flags });
-    if (!result.ok) showError(result.error);
+        socket.emit('compose:up', { file: state.currentFile, flags });
+    } else {
+        outputEl.textContent += '\n❌ Socket.IO não conectado\n';
+    }
 }
 
 // ── Compose Down ───────────────────────────────────────────────────────
@@ -348,10 +367,11 @@ async function composeDown() {
                 }
             }
         });
-    }
 
-    const result = await apiPost('/api/docker/compose-down', { file: state.currentFile });
-    if (!result.ok) showError(result.error);
+        socket.emit('compose:down', { file: state.currentFile });
+    } else {
+        outputEl.textContent += '\n❌ Socket.IO não conectado\n';
+    }
 }
 
 // ── Swarm Init ─────────────────────────────────────────────────────────
@@ -521,11 +541,12 @@ async function swarmDeploy() {
                 }
             }
         });
-    }
 
-    const result = await apiPost('/api/docker/stack-deploy', {
-        file: fileName,
-        stack_name: stackName,
-    });
-    if (!result.ok) showError(result.error);
+        socket.emit('deploy:start', {
+            file: fileName,
+            stack_name: stackName,
+        });
+    } else {
+        outputEl.textContent += '\n❌ Socket.IO não conectado\n';
+    }
 }
