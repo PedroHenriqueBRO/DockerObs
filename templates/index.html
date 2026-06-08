@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DockerObs — Docker Monitoring & Management</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- ═══ SIDEBAR ═══ -->
+        <aside id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">🐳</div>
+                <h1 class="app-title">DockerObs</h1>
+            </div>
+            <hr class="sidebar-divider">
+            <nav id="nav">
+                <a class="nav-item active" href="#observabilidade" data-section="observabilidade">
+                    <span class="nav-icon">📊</span>
+                    <span>Observabilidade Geral</span>
+                </a>
+                <a class="nav-item" href="#dockerfile" data-section="dockerfile">
+                    <span class="nav-icon">📄</span>
+                    <span>DockerFile</span>
+                </a>
+                <a class="nav-item" href="#compose" data-section="compose">
+                    <span class="nav-icon">📦</span>
+                    <span>DockerCompose</span>
+                </a>
+                <a class="nav-item" href="#swarm" data-section="swarm">
+                    <span class="nav-icon">🐝</span>
+                    <span>DockerSwarm</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- ═══ MAIN CONTENT ═══ -->
+        <main id="main-content">
+
+            <!-- ── Section 1: Observabilidade ── -->
+            <section id="section-observabilidade" class="section active">
+                <h2 class="section-title">📊 Observabilidade Geral</h2>
+                <div class="cards-grid">
+                    <!-- docker ps -->
+                    <div class="card" data-card="ps">
+                        <div class="card-header">
+                            <h3>docker ps</h3>
+                            <button class="btn-refresh" onclick="refreshCard('ps')" title="Atualizar">🔄</button>
+                        </div>
+                        <div class="card-body" id="card-ps">
+                            <div class="loading">Carregando...</div>
+                        </div>
+                    </div>
+
+                    <!-- docker container ls -a -->
+                    <div class="card" data-card="ps-all">
+                        <div class="card-header">
+                            <h3>docker container ls -a</h3>
+                            <button class="btn-refresh" onclick="refreshCard('ps-all')" title="Atualizar">🔄</button>
+                        </div>
+                        <div class="card-body" id="card-ps-all">
+                            <div class="loading">Carregando...</div>
+                        </div>
+                    </div>
+
+                    <!-- docker image ls -->
+                    <div class="card" data-card="images">
+                        <div class="card-header">
+                            <h3>docker image ls</h3>
+                            <button class="btn-refresh" onclick="refreshCard('images')" title="Atualizar">🔄</button>
+                        </div>
+                        <div class="card-body" id="card-images">
+                            <div class="loading">Carregando...</div>
+                        </div>
+                    </div>
+
+                    <!-- docker volume ls -->
+                    <div class="card" data-card="volumes">
+                        <div class="card-header">
+                            <h3>docker volume ls</h3>
+                            <button class="btn-refresh" onclick="refreshCard('volumes')" title="Atualizar">🔄</button>
+                        </div>
+                        <div class="card-body" id="card-volumes">
+                            <div class="loading">Carregando...</div>
+                        </div>
+                    </div>
+
+                    <!-- docker network ls -->
+                    <div class="card" data-card="networks">
+                        <div class="card-header">
+                            <h3>docker network ls</h3>
+                            <button class="btn-refresh" onclick="refreshCard('networks')" title="Atualizar">🔄</button>
+                        </div>
+                        <div class="card-body" id="card-networks">
+                            <div class="loading">Carregando...</div>
+                        </div>
+                    </div>
+
+                    <!-- docker stats -->
+                    <div class="card" data-card="stats">
+                        <div class="card-header">
+                            <h3>docker container stats <span class="live-badge">🔴 LIVE</span></h3>
+                        </div>
+                        <div class="card-body" id="card-stats">
+                            <div class="loading">Aguardando dados...</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── Section 2: DockerFile ── -->
+            <section id="section-dockerfile" class="section">
+                <h2 class="section-title">📄 DockerFile</h2>
+                <div class="file-manager">
+                    <div class="file-browser-panel">
+                        <div class="pwd-display" id="pwd-dockerfile">📁 /</div>
+                        <div class="file-list" id="file-list-dockerfile">
+                            <div class="loading">Carregando...</div>
+                        </div>
+                        <div class="file-actions">
+                            <div class="action-row">
+                                <input type="text" id="new-folder-dockerfile" placeholder="Nome da pasta" class="action-input">
+                                <button onclick="createFolder('dockerfile')" class="btn-icon" title="Criar pasta">📁</button>
+                            </div>
+                            <div class="action-row">
+                                <input type="text" id="new-file-dockerfile" placeholder="Nome do Dockerfile" class="action-input">
+                                <button onclick="createDockerfile('dockerfile')" class="btn-icon" title="Criar Dockerfile">🐳</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="editor-panel" id="editor-dockerfile" style="display:none;">
+                        <div class="editor-toolbar">
+                            <span class="editor-filename" id="filename-dockerfile"></span>
+                            <span class="save-indicator" id="save-indicator-dockerfile">✔ Salvo</span>
+                        </div>
+                        <textarea class="code-editor" id="code-editor-dockerfile" spellcheck="false"></textarea>
+                        <div class="build-panel">
+                            <h4>Build</h4>
+                            <div class="build-flags">
+                                <label class="flag-check">
+                                    <input type="checkbox" id="flag-t-dockerfile"> -t
+                                    <input type="text" id="tag-dockerfile" placeholder="nome:tag" class="flag-input">
+                                </label>
+                                <label class="flag-check">
+                                    <input type="checkbox" id="flag-f-dockerfile"> -f
+                                    <input type="text" id="dockerfile-path-dockerfile" placeholder="caminho/Dockerfile" class="flag-input">
+                                </label>
+                            </div>
+                            <button onclick="buildDockerfile()" class="btn-primary">🔨 BUILD</button>
+                            <div class="build-log" id="build-log-dockerfile" style="display:none;">
+                                <pre class="log-output" id="log-output-dockerfile"></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── Section 3: DockerCompose ── -->
+            <section id="section-compose" class="section">
+                <h2 class="section-title">📦 DockerCompose</h2>
+                <div class="file-manager">
+                    <div class="file-browser-panel">
+                        <div class="pwd-display" id="pwd-compose">📁 /</div>
+                        <div class="file-list" id="file-list-compose">
+                            <div class="loading">Carregando...</div>
+                        </div>
+                        <div class="file-actions">
+                            <div class="action-row">
+                                <input type="text" id="new-folder-compose" placeholder="Nome da pasta" class="action-input">
+                                <button onclick="createFolder('compose')" class="btn-icon" title="Criar pasta">📁</button>
+                            </div>
+                            <div class="action-row">
+                                <input type="text" id="new-file-compose" placeholder="Nome do Compose (.yml)" class="action-input">
+                                <button onclick="createComposeFile()" class="btn-icon" title="Criar Compose">🐳</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="editor-panel" id="editor-compose" style="display:none;">
+                        <div class="editor-toolbar">
+                            <span class="editor-filename" id="filename-compose"></span>
+                            <span class="save-indicator" id="save-indicator-compose">✔ Salvo</span>
+                        </div>
+                        <textarea class="code-editor" id="code-editor-compose" spellcheck="false"></textarea>
+                        <div class="compose-actions">
+                            <div class="compose-flags">
+                                <label class="flag-check">
+                                    <input type="checkbox" id="flag-d-compose"> -d
+                                </label>
+                                <label class="flag-check">
+                                    <input type="checkbox" id="flag-build-compose"> --build
+                                </label>
+                                <label class="flag-check">
+                                    <input type="checkbox" id="flag-force-recreate-compose"> --force-recreate
+                                </label>
+                            </div>
+                            <div class="compose-buttons">
+                                <button onclick="composeUp()" class="btn-primary">⬆ UP</button>
+                                <button onclick="composeDown()" class="btn-danger">⬇ DOWN</button>
+                            </div>
+                            <div class="build-log" id="log-compose" style="display:none;">
+                                <pre class="log-output" id="log-output-compose"></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── Section 4: DockerSwarm ── -->
+            <section id="section-swarm" class="section">
+                <h2 class="section-title">🐝 DockerSwarm</h2>
+
+                <div class="swarm-layout">
+                    <!-- Swarm Observability -->
+                    <div class="swarm-observability">
+                        <h3>Observabilidade Swarm</h3>
+                        <button onclick="swarmInit()" class="btn-primary">🔄 Swarm Init</button>
+                        <button onclick="refreshSwarmServices()" class="btn-secondary">🔄 Service LS</button>
+                        <div id="swarm-init-result"></div>
+
+                        <h4>docker service ls</h4>
+                        <div class="swarm-card" id="swarm-services"><div class="loading">Carregando...</div></div>
+
+                        <h4>docker service ps</h4>
+                        <div class="swarm-card" id="swarm-service-ps"><div class="loading">Carregando...</div></div>
+
+                        <h4>docker stack services</h4>
+                        <div class="stack-services-row">
+                            <input type="text" id="stack-name-input" placeholder="Nome do stack" class="action-input">
+                            <button onclick="refreshStackServices()" class="btn-secondary">🔍 Buscar</button>
+                        </div>
+                        <div class="swarm-card" id="swarm-stack-services"><div class="muted">Informe o nome e clique em Buscar</div></div>
+                    </div>
+
+                    <!-- Swarm File Manager -->
+                    <div class="file-manager">
+                        <div class="file-browser-panel">
+                            <div class="pwd-display" id="pwd-swarm">📁 /</div>
+                            <div class="file-list" id="file-list-swarm">
+                                <div class="loading">Carregando...</div>
+                            </div>
+                            <div class="file-actions">
+                                <div class="action-row">
+                                    <input type="text" id="new-folder-swarm" placeholder="Nome da pasta" class="action-input">
+                                    <button onclick="createFolder('swarm')" class="btn-icon" title="Criar pasta">📁</button>
+                                </div>
+                                <div class="action-row">
+                                    <input type="text" id="new-file-swarm" placeholder="Nome do Swarm (.yml)" class="action-input">
+                                    <button onclick="createSwarmFile()" class="btn-icon" title="Criar Swarm file">🐳</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="editor-panel" id="editor-swarm" style="display:none;">
+                            <div class="editor-toolbar">
+                                <span class="editor-filename" id="filename-swarm"></span>
+                                <span class="save-indicator" id="save-indicator-swarm">✔ Salvo</span>
+                            </div>
+                            <textarea class="code-editor" id="code-editor-swarm" spellcheck="false"></textarea>
+                            <div class="deploy-panel">
+                                <h4>Deploy</h4>
+                                <div class="deploy-flags">
+                                    <label class="flag-check">
+                                        <input type="checkbox" id="flag-c-swarm" checked> -c
+                                        <input type="text" id="compose-file-swarm" placeholder="arquivo (sem .yml)" class="flag-input">
+                                    </label>
+                                    <div class="flag-check">
+                                        <label>Stack name:</label>
+                                        <input type="text" id="stack-name-deploy" placeholder="meu-stack" class="flag-input">
+                                    </div>
+                                </div>
+                                <button onclick="swarmDeploy()" class="btn-primary">🚀 DEPLOY</button>
+                                <div class="build-log" id="log-swarm" style="display:none;">
+                                    <pre class="log-output" id="log-output-swarm"></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ═══ INSPECT MODAL ═══ -->
+    <div id="inspect-modal" class="modal" style="display:none;">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Inspect</h3>
+                <button onclick="closeModal()" class="btn-close">✕</button>
+            </div>
+            <div class="modal-body">
+                <pre id="modal-json" class="json-display"></pre>
+            </div>
+            <div class="modal-footer">
+                <button onclick="copyInspectJson()" class="btn-secondary">📋 Copiar</button>
+                <button onclick="closeModal()" class="btn-secondary">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ TOAST NOTIFICATIONS ═══ -->
+    <div id="toast-container"></div>
+
+    <!-- ═══ FOOTER ═══ -->
+    <footer id="app-footer">
+        Auditoria: <a href="https://github.com/PedroHenriqueBRO" target="_blank" class="footer-link">Pedro Reis · github.com/PedroHenriqueBRO</a>
+    </footer>
+
+    <!-- ═══ SCRIPTS ═══ -->
+    <script src="/static/js/app.js"></script>
+    <script src="/static/js/docker.js"></script>
+    <script src="/static/js/files.js"></script>
+    <script src="/static/js/websocket.js"></script>
+</body>
+</html>

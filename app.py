@@ -1,0 +1,498 @@
+#!/usr/bin/env python3
+"""
+DockerObs — Docker Monitoring & Management Web App
+Auditoria: Pedro Reis · github.com/PedroHenriqueBRO
+"""
+
+import json
+import os
+import subprocess
+import threading
+import time
+import glob as glob_mod
+
+import eventlet
+from flask import Flask, jsonify, request, render_template, send_from_directory
+from flask_socketio import SocketIO, emit
+
+eventlet.monkey_patch()
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = 'dockerobs-secret'
+socketio = SocketIO(app, cors_allowed_origins='*', async_mode='eventlet')
+
+# ── Config ──────────────────────────────────────────────────────────────
+CONFIG_PATH = os.path.expanduser('~/.dockerobs_config.json')
+DEFAULT_ROOT = os.path.expanduser('~/DockerObsRoot')
+CONFIG = {}
+
+def load_config():
+    global CONFIG
+    if os.path.exists(CONFIG_PATH):
+        with open(CONFIG_PATH) as f:
+            CONFIG = json.load(f)
+    else:
+        CONFIG = {'root_path': DEFAULT_ROOT}
+        save_config()
+    ensure_docker_dirs()
+
+def save_config():
+    with open(CONFIG_PATH, 'w') as f:
+        json.dump(CONFIG, f, indent=2)
+
+def ensure_docker_dirs():
+    root = CONFIG.get('root_path', DEFAULT_ROOT)
+    for sub in ['DockerFiles', 'DockerCompose', 'DockerSwarm']:
+        os.makedirs(os.path.join(root, sub), exist_ok=True)
+
+def get_base_dir(section):
+    root = CONFIG.get('root_path', DEFAULT_ROOT)
+    mapping = {
+        'dockerfile': 'DockerFiles',
+        'compose': 'DockerCompose',
+        'swarm': 'DockerSwarm',
+    }
+    return os.path.join(root, mapping.get(section, ''))
+
+def safe_path(base, user_path):
+    """Ensure user_path stays within base directory."""
+    full = os.path.normpath(os.path.join(base, user_path))
+    if not full.startswith(os.path.normpath(base)):
+        return None
+    return full
+
+load_config()
+
+# ── Helper: run docker command ──────────────────────────────────────────
+def docker_run(cmd_list, timeout=30):
+    try:
+        result = subprocess.run(
+            cmd_list, capture_output=True, text=True, timeout=timeout
+        )
+        if result.returncode != 0:
+            return {'ok': False, 'error': result.stderr.strip(), 'output': ''}
+        return {'ok': True, 'output': result.stdout.strip(), 'error': ''}
+    except subprocess.TimeoutExpired:
+        return {'ok': False, 'error': 'Command timed out', 'output': ''}
+    except FileNotFoundError:
+        return {'ok': False, 'error': 'docker command not found. Is Docker installed?', 'output': ''}
+
+
+def docker_run_streaming(cmd_list, socketio_event, room=None):
+    """Run a command and emit each line via Socket.IO."""
+    try:
+        process = subprocess.Popen(
+            cmd_list, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, bufsize=1
+        )
+        for line in iter(process.stdout.readline, ''):
+            if line:
+                data = {'line': line.rstrip(), 'done': False}
+                if room:
+                    socketio.emit(socketio_event, data, to=room)
+                else:
+                    socketio.emit(socketio_event, data)
+        process.wait()
+        data = {'line': '', 'done': True, 'exit_code': process.returncode}
+        if room:
+            socketio.emit(socketio_event, data, to=room)
+        else:
+            socketio.emit(socketio_event, data)
+    except Exception as e:
+        data = {'line': f'Error: {e}', 'done': True, 'exit_code': 1}
+        if room:
+            socketio.emit(socketio_event, data, to=room)
+        else:
+            socketio.emit(socketio_event, data)
+
+
+# ── Docker Stats Thread ─────────────────────────────────────────────────
+stats_clients = set()
+
+def stats_worker():
+    while True:
+        if stats_clients:
+            result = docker_run(
+                ['docker', 'stats', '--no-stream', '--format', '{{json .}}']
+            )
+            if result['ok'] and result['output']:
+                containers = []
+                for line in result['output'].split('\n'):
+                    line = line.strip()
+                    if line:
+                        try:
+                            containers.append(json.loads(line))
+                        except json.JSONDecodeError:
+                            pass
+                for sid in list(stats_clients):
+                    socketio.emit('stats:update', containers, to=sid)
+        eventlet.sleep(2)
+
+threading.Thread(target=stats_worker, daemon=True).start()
+
+
+# ── Routes ──────────────────────────────────────────────────────────────
+
+@app.route('/')
+def index():
+    return render_template('index.html', config=CONFIG)
+
+
+# ── Config API ──────────────────────────────────────────────────────────
+
+@app.route('/api/config', methods=['GET', 'POST'])
+def api_config():
+    if request.method == 'POST':
+        data = request.get_json(force=True)
+        if 'root_path' in data:
+            CONFIG['root_path'] = data['root_path']
+            save_config()
+            ensure_docker_dirs()
+        return jsonify({'ok': True, 'config': CONFIG})
+    return jsonify({'ok': True, 'config': CONFIG})
+
+
+# ── Docker Command API ──────────────────────────────────────────────────
+
+@app.route('/api/docker/ps')
+def docker_ps():
+    result = docker_run(['docker', 'ps', '--format', '{{json .}}'])
+    return jsonify(result)
+
+
+@app.route('/api/docker/ps-all')
+def docker_ps_all():
+    result = docker_run(['docker', 'container', 'ls', '-a', '--format', '{{json .}}'])
+    return jsonify(result)
+
+
+@app.route('/api/docker/images')
+def docker_images():
+    result = docker_run(['docker', 'image', 'ls', '--format', '{{json .}}'])
+    return jsonify(result)
+
+
+@app.route('/api/docker/volumes')
+def docker_volumes():
+    result = docker_run(['docker', 'volume', 'ls', '--format', '{{json .}}'])
+    return jsonify(result)
+
+
+@app.route('/api/docker/networks')
+def docker_networks():
+    result = docker_run(['docker', 'network', 'ls', '--format', '{{json .}}'])
+    return jsonify(result)
+
+
+@app.route('/api/docker/start', methods=['POST'])
+def docker_start():
+    data = request.get_json(force=True)
+    container = data.get('container', '')
+    result = docker_run(['docker', 'start', container])
+    return jsonify(result)
+
+
+@app.route('/api/docker/stop', methods=['POST'])
+def docker_stop():
+    data = request.get_json(force=True)
+    container = data.get('container', '')
+    result = docker_run(['docker', 'stop', container])
+    return jsonify(result)
+
+
+@app.route('/api/docker/remove', methods=['POST'])
+def docker_remove():
+    data = request.get_json(force=True)
+    rtype = data.get('type', 'container')
+    name = data.get('name', '')
+    if rtype == 'container':
+        result = docker_run(['docker', 'rm', name])
+    elif rtype == 'image':
+        result = docker_run(['docker', 'image', 'rm', name])
+    elif rtype == 'volume':
+        result = docker_run(['docker', 'volume', 'rm', name])
+    elif rtype == 'network':
+        result = docker_run(['docker', 'network', 'rm', name])
+    else:
+        result = {'ok': False, 'error': f'Unknown type: {rtype}', 'output': ''}
+    return jsonify(result)
+
+
+@app.route('/api/docker/inspect', methods=['POST'])
+def docker_inspect():
+    data = request.get_json(force=True)
+    itype = data.get('type', 'container')
+    name = data.get('name', '')
+    result = docker_run(['docker', 'inspect', itype, name])
+    # Try to parse as JSON for pretty display
+    if result['ok'] and result['output']:
+        try:
+            parsed = json.loads(result['output'])
+            result['parsed'] = parsed
+        except json.JSONDecodeError:
+            pass
+    return jsonify(result)
+
+
+# ── File API ────────────────────────────────────────────────────────────
+
+@app.route('/api/files/list')
+def files_list():
+    section = request.args.get('section', 'dockerfile')
+    subpath = request.args.get('path', '')
+    base = get_base_dir(section)
+    target = safe_path(base, subpath)
+    if not target:
+        return jsonify({'ok': False, 'error': 'Path outside allowed directory'})
+
+    try:
+        entries = []
+        for name in sorted(os.listdir(target)):
+            full = os.path.join(target, name)
+            entries.append({
+                'name': name,
+                'is_dir': os.path.isdir(full),
+                'size': os.path.getsize(full) if os.path.isfile(full) else 0,
+            })
+        return jsonify({'ok': True, 'entries': entries, 'pwd': os.path.relpath(target, base)})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)})
+
+
+@app.route('/api/files/read')
+def files_read():
+    section = request.args.get('section', 'dockerfile')
+    subpath = request.args.get('path', '')
+    base = get_base_dir(section)
+    target = safe_path(base, subpath)
+    if not target:
+        return jsonify({'ok': False, 'error': 'Path outside allowed directory'})
+    if not os.path.isfile(target):
+        return jsonify({'ok': False, 'error': 'Not a file'})
+    try:
+        with open(target) as f:
+            content = f.read()
+        return jsonify({'ok': True, 'content': content})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)})
+
+
+@app.route('/api/files/save', methods=['POST'])
+def files_save():
+    data = request.get_json(force=True)
+    section = data.get('section', 'dockerfile')
+    subpath = data.get('path', '')
+    content = data.get('content', '')
+    base = get_base_dir(section)
+    target = safe_path(base, subpath)
+    if not target:
+        return jsonify({'ok': False, 'error': 'Path outside allowed directory'})
+    try:
+        with open(target, 'w') as f:
+            f.write(content)
+        return jsonify({'ok': True})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)})
+
+
+@app.route('/api/files/mkdir', methods=['POST'])
+def files_mkdir():
+    data = request.get_json(force=True)
+    section = data.get('section', 'dockerfile')
+    subpath = data.get('path', '')
+    base = get_base_dir(section)
+    target = safe_path(base, subpath)
+    if not target:
+        return jsonify({'ok': False, 'error': 'Path outside allowed directory'})
+    try:
+        os.makedirs(target, exist_ok=True)
+        return jsonify({'ok': True})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)})
+
+
+@app.route('/api/files/create', methods=['POST'])
+def files_create():
+    data = request.get_json(force=True)
+    section = data.get('section', 'dockerfile')
+    subpath = data.get('path', '')
+    template_key = data.get('template', '')
+    base = get_base_dir(section)
+    target = safe_path(base, subpath)
+    if not target:
+        return jsonify({'ok': False, 'error': 'Path outside allowed directory'})
+    if os.path.exists(target):
+        return jsonify({'ok': False, 'error': 'File already exists'})
+
+    templates = {
+        'dockerfile': 'FROM ubuntu:latest\nRUN apt-get update && apt-get install -y --no-install-recommends \\\n    ca-certificates \\\n    && rm -rf /var/lib/apt/lists/*\nCMD ["/bin/bash"]\n',
+        'compose': 'version: \'3.8\'\nservices:\n  app:\n    image: nginx:latest\n    ports:\n      - "80:80"\n',
+        'swarm': 'version: \'3.8\'\nservices:\n  app:\n    image: nginx:latest\n    deploy:\n      replicas: 3\n      restart_policy:\n        condition: any\n    ports:\n      - "80:80"\n',
+    }
+    content = templates.get(template_key, '')
+    try:
+        with open(target, 'w') as f:
+            f.write(content)
+        return jsonify({'ok': True})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)})
+
+
+# ── Docker Compose API ──────────────────────────────────────────────────
+
+@app.route('/api/docker/compose-up', methods=['POST'])
+def compose_up():
+    data = request.get_json(force=True)
+    file = data.get('file', '')
+    flags = data.get('flags', {})
+    base = get_base_dir('compose')
+    target = safe_path(base, file)
+    if not target or not os.path.isfile(target):
+        return jsonify({'ok': False, 'error': 'Compose file not found'})
+
+    cmd = ['docker', 'compose', '-f', target, 'up']
+    if flags.get('d'):
+        cmd.append('-d')
+    if flags.get('build'):
+        cmd.append('--build')
+    if flags.get('force_recreate'):
+        cmd.append('--force-recreate')
+
+    # Run in background thread, stream output
+    thread = threading.Thread(
+        target=docker_run_streaming,
+        args=(cmd, 'compose:output', request.sid),
+        daemon=True
+    )
+    thread.start()
+    return jsonify({'ok': True, 'message': 'Compose up started'})
+
+
+@app.route('/api/docker/compose-down', methods=['POST'])
+def compose_down():
+    data = request.get_json(force=True)
+    file = data.get('file', '')
+    base = get_base_dir('compose')
+    target = safe_path(base, file)
+    if not target or not os.path.isfile(target):
+        return jsonify({'ok': False, 'error': 'Compose file not found'})
+
+    cmd = ['docker', 'compose', '-f', target, 'down']
+    thread = threading.Thread(
+        target=docker_run_streaming,
+        args=(cmd, 'compose:output', request.sid),
+        daemon=True
+    )
+    thread.start()
+    return jsonify({'ok': True, 'message': 'Compose down started'})
+
+
+# ── Docker Swarm API ────────────────────────────────────────────────────
+
+@app.route('/api/docker/swarm-init', methods=['POST'])
+def swarm_init():
+    result = docker_run(['docker', 'swarm', 'init'])
+    return jsonify(result)
+
+
+@app.route('/api/docker/services')
+def docker_services():
+    result = docker_run(['docker', 'service', 'ls', '--format', '{{json .}}'])
+    return jsonify(result)
+
+
+@app.route('/api/docker/service-ps')
+def docker_service_ps():
+    service = request.args.get('service', '')
+    result = docker_run(['docker', 'service', 'ps', service, '--format', '{{json .}}'])
+    return jsonify(result)
+
+
+@app.route('/api/docker/stack-services')
+def docker_stack_services():
+    name = request.args.get('name', '')
+    result = docker_run(['docker', 'stack', 'services', name, '--format', '{{json .}}'])
+    return jsonify(result)
+
+
+@app.route('/api/docker/stack-deploy', methods=['POST'])
+def stack_deploy():
+    data = request.get_json(force=True)
+    file = data.get('file', '')
+    stack_name = data.get('stack_name', '')
+    base = get_base_dir('swarm')
+    target = safe_path(base, file)
+    if not target or not os.path.isfile(target):
+        return jsonify({'ok': False, 'error': 'Swarm file not found'})
+
+    cmd = ['docker', 'stack', 'deploy', '-c', target, stack_name]
+    thread = threading.Thread(
+        target=docker_run_streaming,
+        args=(cmd, 'deploy:output', request.sid),
+        daemon=True
+    )
+    thread.start()
+    return jsonify({'ok': True, 'message': 'Stack deploy started'})
+
+
+# ── Build API ───────────────────────────────────────────────────────────
+
+@app.route('/api/docker/build', methods=['POST'])
+def docker_build():
+    data = request.get_json(force=True)
+    workdir = data.get('workdir', '')
+    tag = data.get('tag', '')
+    dockerfile = data.get('dockerfile', '')
+    section = data.get('section', 'dockerfile')
+    base = get_base_dir(section)
+
+    build_dir = safe_path(base, workdir) if workdir else base
+    if not build_dir:
+        return jsonify({'ok': False, 'error': 'Path outside allowed directory'})
+
+    cmd = ['docker', 'build']
+    if tag:
+        cmd.extend(['-t', tag])
+    if dockerfile:
+        df_path = safe_path(base, dockerfile)
+        if df_path:
+            cmd.extend(['-f', df_path])
+    cmd.append(build_dir)
+
+    thread = threading.Thread(
+        target=docker_run_streaming,
+        args=(cmd, 'build:output', request.sid),
+        daemon=True
+    )
+    thread.start()
+    return jsonify({'ok': True, 'message': 'Build started'})
+
+
+# ── Socket.IO Events ────────────────────────────────────────────────────
+
+@socketio.on('connect')
+def handle_connect():
+    pass
+
+
+@socketio.on('stats:subscribe')
+def stats_subscribe():
+    stats_clients.add(request.sid)
+
+
+@socketio.on('stats:unsubscribe')
+def stats_unsubscribe():
+    stats_clients.discard(request.sid)
+
+
+@socketio.on('disconnect')
+def handle_disconnect():
+    stats_clients.discard(request.sid)
+
+
+# ── Main ────────────────────────────────────────────────────────────────
+if __name__ == '__main__':
+    print('🐳 DockerObs starting on http://0.0.0.0:5000')
+    print(f'   Root path: {CONFIG.get("root_path", DEFAULT_ROOT)}')
+    print(f'   Auditoria: Pedro Reis · github.com/PedroHenriqueBRO')
+    socketio.run(app, host='0.0.0.0', port=5000, debug=True)

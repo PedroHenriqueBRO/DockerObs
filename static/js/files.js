@@ -1,0 +1,531 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   DockerObs — File Browser, Editor, Build, Compose, Swarm
+   Auditoria: Pedro Reis · github.com/PedroHenriqueBRO
+   ═══════════════════════════════════════════════════════════════════════ */
+
+// ── State ──────────────────────────────────────────────────────────────
+const fileState = {
+    dockerfile: { pwd: '', currentFile: null, editorTimer: null },
+    compose:    { pwd: '', currentFile: null, editorTimer: null },
+    swarm:      { pwd: '', currentFile: null, editorTimer: null },
+};
+
+const SAVE_DELAY = 1500; // ms debounce for auto-save
+
+// ── File Listing ───────────────────────────────────────────────────────
+async function loadFileList(section) {
+    const state = fileState[section];
+    const data = await apiGet(`/api/files/list?section=${section}&path=${encodeURIComponent(state.pwd)}`);
+    const listEl = document.getElementById(`file-list-${section}`);
+    const pwdEl = document.getElementById(`pwd-${section}`);
+
+    if (!data.ok) {
+        listEl.innerHTML = `<div class="muted">Erro: ${data.error}</div>`;
+        return;
+    }
+
+    pwdEl.textContent = `📁 /${data.pwd || ''}`;
+    state.pwd = data.pwd || '';
+
+    let html = '';
+    const entries = data.entries || [];
+
+    // Show directories first
+    const dirs = entries.filter(e => e.is_dir);
+    const files = entries.filter(e => !e.is_dir);
+
+    for (const d of dirs) {
+        html += `<div class="file-item dir" onclick="navigateDir('${section}', '${d.name}')">
+            <span class="file-icon">📁</span> ${d.name}
+        </div>`;
+    }
+    for (const f of files) {
+        const icon = isComposeOrSwarmFile(f.name) ? '📦' : isDockerfileName(f.name) ? '🐳' : '📄';
+        html += `<div class="file-item file" onclick="selectFile('${section}', '${f.name}')">
+            <span class="file-icon">${icon}</span> ${f.name}
+        </div>`;
+    }
+
+    if (entries.length === 0) {
+        html = '<div class="empty-state">Pasta vazia</div>';
+    }
+
+    listEl.innerHTML = html;
+}
+
+function isDockerfileName(name) {
+    return name.toLowerCase().includes('dockerfile');
+}
+
+function isComposeOrSwarmFile(name) {
+    return name.endsWith('.yml') || name.endsWith('.yaml');
+}
+
+function navigateDir(section, dirName) {
+    const state = fileState[section];
+    const newPath = state.pwd ? `${state.pwd}/${dirName}` : dirName;
+    state.pwd = newPath;
+    loadFileList(section);
+}
+
+// ── File Selection & Editor ────────────────────────────────────────────
+async function selectFile(section, fileName) {
+    const state = fileState[section];
+    const filePath = state.pwd ? `${state.pwd}/${fileName}` : fileName;
+    const data = await apiGet(`/api/files/read?section=${section}&path=${encodeURIComponent(filePath)}`);
+
+    if (!data.ok) {
+        showError(`Erro ao abrir: ${data.error}`);
+        return;
+    }
+
+    state.currentFile = filePath;
+
+    // Show editor panel
+    const editorEl = document.getElementById(`editor-${section}`);
+    editorEl.style.display = 'flex';
+
+    // Set filename
+    document.getElementById(`filename-${section}`).textContent = fileName;
+    document.getElementById(`code-editor-${section}`).value = data.content || '';
+    document.getElementById(`save-indicator-${section}`).textContent = '✔ Carregado';
+
+    // For compose, auto-set file field in deploy if applicable
+    if (section === 'compose' || section === 'swarm') {
+        const flagField = section === 'swarm' ? 'compose-file-swarm' : null;
+        if (flagField) {
+            const input = document.getElementById(flagField);
+            if (input) {
+                const nameNoExt = fileName.replace(/\.yml$/, '').replace(/\.yaml$/, '');
+                input.value = nameNoExt;
+            }
+        }
+    }
+
+    // Setup auto-save
+    const editor = document.getElementById(`code-editor-${section}`);
+    if (state.editorTimer) {
+        clearInterval(state.editorTimer);
+    }
+    editor.oninput = () => {
+        document.getElementById(`save-indicator-${section}`).textContent = '✏️ Editando...';
+        if (state.saveTimer) clearTimeout(state.saveTimer);
+        state.saveTimer = setTimeout(() => saveFile(section), SAVE_DELAY);
+    };
+}
+
+async function saveFile(section) {
+    const state = fileState[section];
+    if (!state.currentFile) return;
+
+    const content = document.getElementById(`code-editor-${section}`).value;
+    const data = await apiPost('/api/files/save', {
+        section,
+        path: state.currentFile,
+        content,
+    });
+
+    const indicator = document.getElementById(`save-indicator-${section}`);
+    if (data.ok) {
+        indicator.textContent = '✔ Salvo';
+    } else {
+        indicator.textContent = '✖ Erro ao salvar';
+        showError(`Erro ao salvar: ${data.error}`);
+    }
+}
+
+// ── Create Folder ──────────────────────────────────────────────────────
+async function createFolder(section) {
+    const input = document.getElementById(`new-folder-${section}`);
+    const name = input.value.trim();
+    if (!name) {
+        showError('Digite um nome para a pasta');
+        return;
+    }
+    const state = fileState[section];
+    const path = state.pwd ? `${state.pwd}/${name}` : name;
+
+    const data = await apiPost('/api/files/mkdir', { section, path });
+    if (data.ok) {
+        showSuccess(`Pasta "${name}" criada`);
+        input.value = '';
+        loadFileList(section);
+    } else {
+        showError(`Erro ao criar pasta: ${data.error}`);
+    }
+}
+
+// ── Create Dockerfile ──────────────────────────────────────────────────
+async function createDockerfile(section) {
+    const input = document.getElementById(`new-file-${section}`);
+    let name = input.value.trim();
+    if (!name) name = 'Dockerfile';
+    // Don't add extension for Dockerfile
+    const state = fileState[section];
+    const path = state.pwd ? `${state.pwd}/${name}` : name;
+
+    const data = await apiPost('/api/files/create', {
+        section,
+        path,
+        template: 'dockerfile',
+    });
+    if (data.ok) {
+        showSuccess(`"${name}" criado`);
+        input.value = '';
+        loadFileList(section);
+        selectFile(section, name);
+    } else {
+        showError(`Erro ao criar: ${data.error}`);
+    }
+}
+
+// ── Create Compose File ────────────────────────────────────────────────
+async function createComposeFile() {
+    const input = document.getElementById('new-file-compose');
+    let name = input.value.trim();
+    if (!name) name = 'docker-compose';
+    if (!name.endsWith('.yml')) name += '.yml';
+
+    const state = fileState.compose;
+    const path = state.pwd ? `${state.pwd}/${name}` : name;
+
+    const data = await apiPost('/api/files/create', {
+        section: 'compose',
+        path,
+        template: 'compose',
+    });
+    if (data.ok) {
+        showSuccess(`"${name}" criado`);
+        input.value = '';
+        loadFileList('compose');
+        selectFile('compose', name);
+    } else {
+        showError(`Erro ao criar: ${data.error}`);
+    }
+}
+
+// ── Create Swarm File ──────────────────────────────────────────────────
+async function createSwarmFile() {
+    const input = document.getElementById('new-file-swarm');
+    let name = input.value.trim();
+    if (!name) name = 'stack';
+    if (!name.endsWith('.yml')) name += '.yml';
+
+    const state = fileState.swarm;
+    const path = state.pwd ? `${state.pwd}/${name}` : name;
+
+    const data = await apiPost('/api/files/create', {
+        section: 'swarm',
+        path,
+        template: 'swarm',
+    });
+    if (data.ok) {
+        showSuccess(`"${name}" criado`);
+        input.value = '';
+        loadFileList('swarm');
+        selectFile('swarm', name);
+    } else {
+        showError(`Erro ao criar: ${data.error}`);
+    }
+}
+
+// ── Build (DockerFile section) ─────────────────────────────────────────
+async function buildDockerfile() {
+    const state = fileState.dockerfile;
+    const tag = document.getElementById('tag-dockerfile').value.trim();
+    const flagT = document.getElementById('flag-t-dockerfile').checked;
+    const flagF = document.getElementById('flag-f-dockerfile').checked;
+    let dockerfile = document.getElementById('dockerfile-path-dockerfile').value.trim();
+
+    // If -f flag is checked but empty, use the current selected file
+    if (flagF && !dockerfile && state.currentFile) {
+        dockerfile = state.currentFile;
+    }
+
+    const workdir = state.pwd;
+
+    const logEl = document.getElementById('build-log-dockerfile');
+    const outputEl = document.getElementById('log-output-dockerfile');
+    logEl.style.display = 'block';
+    outputEl.textContent = '🚀 Iniciando build...\n';
+
+    // Register socket listener for build output
+    if (typeof socket !== 'undefined') {
+        socket.on('build:output', (data) => {
+            if (data.line) {
+                outputEl.textContent += data.line + '\n';
+                outputEl.scrollTop = outputEl.scrollHeight;
+            }
+            if (data.done) {
+                if (data.exit_code === 0) {
+                    outputEl.textContent += '\n✅ Build concluído com sucesso!\n';
+                } else {
+                    outputEl.textContent += `\n❌ Build falhou (exit code: ${data.exit_code})\n`;
+                }
+            }
+        });
+    }
+
+    // Start build
+    const result = await apiPost('/api/docker/build', {
+        section: 'dockerfile',
+        workdir,
+        tag: flagT ? tag : '',
+        dockerfile: flagF ? dockerfile : '',
+    });
+
+    if (!result.ok) {
+        outputEl.textContent += `\nErro: ${result.error}\n`;
+        showError(result.error);
+    }
+}
+
+// ── Compose Up ─────────────────────────────────────────────────────────
+async function composeUp() {
+    const state = fileState.compose;
+    if (!state.currentFile) {
+        showError('Selecione um arquivo Compose primeiro');
+        return;
+    }
+
+    const flags = {
+        d: document.getElementById('flag-d-compose').checked,
+        build: document.getElementById('flag-build-compose').checked,
+        force_recreate: document.getElementById('flag-force-recreate-compose').checked,
+    };
+
+    const logEl = document.getElementById('log-compose');
+    const outputEl = document.getElementById('log-output-compose');
+    logEl.style.display = 'block';
+    outputEl.textContent = '⬆ Iniciando compose up...\n';
+
+    if (typeof socket !== 'undefined') {
+        socket.off('compose:output');
+        socket.on('compose:output', (data) => {
+            if (data.line) {
+                outputEl.textContent += data.line + '\n';
+                outputEl.scrollTop = outputEl.scrollHeight;
+            }
+            if (data.done) {
+                if (data.exit_code === 0) {
+                    outputEl.textContent += '\n✅ Compose up concluído!\n';
+                } else {
+                    outputEl.textContent += `\n❌ Compose up falhou (exit code: ${data.exit_code})\n`;
+                }
+            }
+        });
+    }
+
+    const result = await apiPost('/api/docker/compose-up', { file: state.currentFile, flags });
+    if (!result.ok) showError(result.error);
+}
+
+// ── Compose Down ───────────────────────────────────────────────────────
+async function composeDown() {
+    const state = fileState.compose;
+    if (!state.currentFile) {
+        showError('Selecione um arquivo Compose primeiro');
+        return;
+    }
+
+    const logEl = document.getElementById('log-compose');
+    const outputEl = document.getElementById('log-output-compose');
+    logEl.style.display = 'block';
+    outputEl.textContent = '⬇ Iniciando compose down...\n';
+
+    if (typeof socket !== 'undefined') {
+        socket.off('compose:output');
+        socket.on('compose:output', (data) => {
+            if (data.line) {
+                outputEl.textContent += data.line + '\n';
+                outputEl.scrollTop = outputEl.scrollHeight;
+            }
+            if (data.done) {
+                if (data.exit_code === 0) {
+                    outputEl.textContent += '\n✅ Compose down concluído!\n';
+                } else {
+                    outputEl.textContent += `\n❌ Compose down falhou (exit code: ${data.exit_code})\n`;
+                }
+            }
+        });
+    }
+
+    const result = await apiPost('/api/docker/compose-down', { file: state.currentFile });
+    if (!result.ok) showError(result.error);
+}
+
+// ── Swarm Init ─────────────────────────────────────────────────────────
+async function swarmInit() {
+    const resultEl = document.getElementById('swarm-init-result');
+    resultEl.textContent = 'Inicializando swarm...';
+
+    const data = await apiPost('/api/docker/swarm-init', {});
+    if (data.ok) {
+        resultEl.textContent = `✅ Swarm initialized:\n${data.output}`;
+        showSuccess('Swarm inicializado');
+    } else {
+        resultEl.textContent = `❌ ${data.error}`;
+        showError(data.error);
+    }
+    refreshSwarmServices();
+}
+
+// ── Swarm Services ─────────────────────────────────────────────────────
+let allSwarmServices = [];
+
+async function refreshSwarmServices() {
+    const data = await apiGet('/api/docker/services');
+    const el = document.getElementById('swarm-services');
+    if (!data.ok) {
+        el.innerHTML = `<div class="muted">Erro: ${data.error}</div>`;
+        return;
+    }
+    const lines = data.output ? data.output.split('\n').filter(Boolean) : [];
+    allSwarmServices = lines.map(l => {
+        try { return JSON.parse(l); } catch { return null; }
+    }).filter(Boolean);
+
+    const rows = allSwarmServices.map(s => [
+        truncate(s.ID || '-', 14),
+        s.Name || '-',
+        s.Mode || '-',
+        s.Replicas || '-',
+        s.Image || '-',
+        s.Ports || '-',
+    ]);
+
+    el.innerHTML = renderTable(
+        ['ID', 'NAME', 'MODE', 'REPLICAS', 'IMAGE', 'PORTS'],
+        rows
+    );
+
+    // Also refresh service ps
+    refreshServicePs();
+}
+
+async function refreshServicePs() {
+    const el = document.getElementById('swarm-service-ps');
+    if (allSwarmServices.length === 0) {
+        el.innerHTML = '<div class="muted">Nenhum serviço encontrado</div>';
+        return;
+    }
+
+    let allTasks = [];
+    for (const svc of allSwarmServices) {
+        const name = svc.Name || '';
+        if (!name) continue;
+        const data = await apiGet(`/api/docker/service-ps?service=${encodeURIComponent(name)}`);
+        if (data.ok && data.output) {
+            const lines = data.output.split('\n').filter(Boolean);
+            for (const l of lines) {
+                try {
+                    const task = JSON.parse(l);
+                    task.ServiceName = name;
+                    allTasks.push(task);
+                } catch { /* skip */ }
+            }
+        }
+    }
+
+    const rows = allTasks.map(t => [
+        t.ServiceName || '-',
+        truncate(t.ID || '-', 14),
+        truncate(t.Image || '-', 20),
+        t.DesiredState || '-',
+        t.CurrentState || '-',
+        t.Node || '-',
+    ]);
+
+    el.innerHTML = renderTable(
+        ['SERVIÇO', 'TASK ID', 'IMAGE', 'DESIRED', 'CURRENT', 'NODE'],
+        rows
+    );
+}
+
+// ── Stack Services ─────────────────────────────────────────────────────
+async function refreshStackServices() {
+    const name = document.getElementById('stack-name-input').value.trim();
+    if (!name) {
+        showError('Digite o nome do stack');
+        return;
+    }
+    const data = await apiGet(`/api/docker/stack-services?name=${encodeURIComponent(name)}`);
+    const el = document.getElementById('swarm-stack-services');
+    if (!data.ok) {
+        el.innerHTML = `<div class="muted">Erro: ${data.error}</div>`;
+        return;
+    }
+    const lines = data.output ? data.output.split('\n').filter(Boolean) : [];
+    const services = lines.map(l => {
+        try { return JSON.parse(l); } catch { return null; }
+    }).filter(Boolean);
+
+    const rows = services.map(s => [
+        truncate(s.ID || '-', 14),
+        s.Name || '-',
+        s.Mode || '-',
+        s.Replicas || '-',
+        s.Image || '-',
+        s.Ports || '-',
+    ]);
+
+    el.innerHTML = rows.length > 0
+        ? renderTable(['ID', 'NAME', 'MODE', 'REPLICAS', 'IMAGE', 'PORTS'], rows)
+        : '<div class="muted">Nenhum serviço encontrado para este stack</div>';
+}
+
+// ── Swarm Deploy ───────────────────────────────────────────────────────
+async function swarmDeploy() {
+    const state = fileState.swarm;
+    const flagC = document.getElementById('flag-c-swarm').checked;
+    let fileName = document.getElementById('compose-file-swarm').value.trim();
+    const stackName = document.getElementById('stack-name-deploy').value.trim();
+
+    if (!stackName) {
+        showError('Informe o nome do stack');
+        return;
+    }
+
+    // If flag checked but empty, use current file
+    if (flagC && !fileName && state.currentFile) {
+        fileName = state.currentFile;
+    }
+
+    if (!fileName) {
+        showError('Informe o arquivo compose ou selecione um');
+        return;
+    }
+
+    // Ensure .yml extension if it came from the input (not from currentFile which already has it)
+    if (!fileName.endsWith('.yml') && !fileName.endsWith('.yaml')) {
+        fileName += '.yml';
+    }
+
+    const logEl = document.getElementById('log-swarm');
+    const outputEl = document.getElementById('log-output-swarm');
+    logEl.style.display = 'block';
+    outputEl.textContent = '🚀 Iniciando deploy...\n';
+
+    if (typeof socket !== 'undefined') {
+        socket.off('deploy:output');
+        socket.on('deploy:output', (data) => {
+            if (data.line) {
+                outputEl.textContent += data.line + '\n';
+                outputEl.scrollTop = outputEl.scrollHeight;
+            }
+            if (data.done) {
+                if (data.exit_code === 0) {
+                    outputEl.textContent += '\n✅ Deploy concluído!\n';
+                } else {
+                    outputEl.textContent += `\n❌ Deploy falhou (exit code: ${data.exit_code})\n`;
+                }
+            }
+        });
+    }
+
+    const result = await apiPost('/api/docker/stack-deploy', {
+        file: fileName,
+        stack_name: stackName,
+    });
+    if (!result.ok) showError(result.error);
+}
