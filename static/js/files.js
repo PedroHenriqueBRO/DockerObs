@@ -24,7 +24,7 @@ async function loadFileList(section) {
         return;
     }
 
-    pwdEl.textContent = `📁 /${data.pwd || ''}`;
+    pwdEl.textContent = `▣ /${data.pwd || ''}`;
     state.pwd = data.pwd || '';
 
     let html = '';
@@ -32,8 +32,10 @@ async function loadFileList(section) {
 
     // Show ".." to go up if not at root
     if (state.pwd) {
-        html += `<div class="file-item dir" onclick="navigateDir('${section}', '..')">
-            <span class="file-icon">🔙</span> ..
+        html += `<div class="file-item dir" data-name=".." onclick="navigateDir('${section}', '..')">
+            <span class="file-icon">◁</span>
+            <span class="file-item-name">..</span>
+            <span class="file-delete-btn" data-section="${section}" data-name=".." data-isdir="true" title="Remover">✕</span>
         </div>`;
     }
 
@@ -42,14 +44,18 @@ async function loadFileList(section) {
     const files = entries.filter(e => !e.is_dir);
 
     for (const d of dirs) {
-        html += `<div class="file-item dir" onclick="navigateDir('${section}', '${d.name}')">
-            <span class="file-icon">📁</span> ${d.name}
+        html += `<div class="file-item dir" data-name="${d.name}" onclick="navigateDir('${section}', '${d.name}')">
+            <span class="file-icon">▣</span>
+            <span class="file-item-name">${d.name}</span>
+            <span class="file-delete-btn" data-section="${section}" data-name="${d.name}" data-isdir="true" title="Remover">✕</span>
         </div>`;
     }
     for (const f of files) {
-        const icon = isComposeOrSwarmFile(f.name) ? '📦' : isDockerfileName(f.name) ? '🐳' : '📄';
-        html += `<div class="file-item file" onclick="selectFile('${section}', '${f.name}')">
-            <span class="file-icon">${icon}</span> ${f.name}
+        const icon = isComposeOrSwarmFile(f.name) ? '⧉' : isDockerfileName(f.name) ? '⬡' : '⊞';
+        html += `<div class="file-item file" data-name="${f.name}" onclick="selectFile('${section}', '${f.name}')">
+            <span class="file-icon">${icon}</span>
+            <span class="file-item-name">${f.name}</span>
+            <span class="file-delete-btn" data-section="${section}" data-name="${f.name}" data-isdir="false" title="Remover">✕</span>
         </div>`;
     }
 
@@ -128,7 +134,7 @@ async function selectFile(section, fileName) {
         clearInterval(state.editorTimer);
     }
     editor.oninput = () => {
-        document.getElementById(`save-indicator-${section}`).textContent = '✏️ Editando...';
+        document.getElementById(`save-indicator-${section}`).textContent = '✎ Editando...';
         if (state.saveTimer) clearTimeout(state.saveTimer);
         state.saveTimer = setTimeout(() => saveFile(section), SAVE_DELAY);
     };
@@ -149,7 +155,7 @@ async function saveFile(section) {
     if (data.ok) {
         indicator.textContent = '✔ Salvo';
     } else {
-        indicator.textContent = '✖ Erro ao salvar';
+        indicator.textContent = '✗ Erro ao salvar';
         showError(`Erro ao salvar: ${data.error}`);
     }
 }
@@ -267,7 +273,7 @@ async function buildDockerfile() {
     const logEl = document.getElementById('build-log-dockerfile');
     const outputEl = document.getElementById('log-output-dockerfile');
     logEl.style.display = 'block';
-    outputEl.textContent = '🚀 Iniciando build...\n';
+    outputEl.textContent = '⤴ Iniciando build...\n';
 
     // Register socket listener for build output
     if (typeof socket !== 'undefined') {
@@ -279,9 +285,9 @@ async function buildDockerfile() {
             }
             if (data.done) {
                 if (data.exit_code === 0) {
-                    outputEl.textContent += '\n✅ Build concluído com sucesso!\n';
+                    outputEl.textContent += '\n✓ Build concluído com sucesso!\n';
                 } else {
-                    outputEl.textContent += `\n❌ Build falhou (exit code: ${data.exit_code})\n`;
+                    outputEl.textContent += `\n✗ Build falhou (exit code: ${data.exit_code})\n`;
                 }
             }
         });
@@ -294,7 +300,7 @@ async function buildDockerfile() {
             dockerfile: flagF ? dockerfile : '',
         });
     } else {
-        outputEl.textContent += '\n❌ Socket.IO não conectado\n';
+        outputEl.textContent += '\n✗ Socket.IO não conectado\n';
     }
 }
 
@@ -315,7 +321,7 @@ async function composeUp() {
     const logEl = document.getElementById('log-compose');
     const outputEl = document.getElementById('log-output-compose');
     logEl.style.display = 'block';
-    outputEl.textContent = '⬆ Iniciando compose up...\n';
+    outputEl.textContent = '▲ Iniciando compose up...\n';
 
     if (typeof socket !== 'undefined') {
         socket.off('compose:output');
@@ -326,16 +332,16 @@ async function composeUp() {
             }
             if (data.done) {
                 if (data.exit_code === 0) {
-                    outputEl.textContent += '\n✅ Compose up concluído!\n';
+                    outputEl.textContent += '\n✓ Compose up concluído!\n';
                 } else {
-                    outputEl.textContent += `\n❌ Compose up falhou (exit code: ${data.exit_code})\n`;
+                    outputEl.textContent += `\n✗ Compose up falhou (exit code: ${data.exit_code})\n`;
                 }
             }
         });
 
         socket.emit('compose:up', { file: state.currentFile, flags });
     } else {
-        outputEl.textContent += '\n❌ Socket.IO não conectado\n';
+        outputEl.textContent += '\n✗ Socket.IO não conectado\n';
     }
 }
 
@@ -350,7 +356,7 @@ async function composeDown() {
     const logEl = document.getElementById('log-compose');
     const outputEl = document.getElementById('log-output-compose');
     logEl.style.display = 'block';
-    outputEl.textContent = '⬇ Iniciando compose down...\n';
+    outputEl.textContent = '▼ Iniciando compose down...\n';
 
     if (typeof socket !== 'undefined') {
         socket.off('compose:output');
@@ -361,16 +367,16 @@ async function composeDown() {
             }
             if (data.done) {
                 if (data.exit_code === 0) {
-                    outputEl.textContent += '\n✅ Compose down concluído!\n';
+                    outputEl.textContent += '\n✓ Compose down concluído!\n';
                 } else {
-                    outputEl.textContent += `\n❌ Compose down falhou (exit code: ${data.exit_code})\n`;
+                    outputEl.textContent += `\n✗ Compose down falhou (exit code: ${data.exit_code})\n`;
                 }
             }
         });
 
         socket.emit('compose:down', { file: state.currentFile });
     } else {
-        outputEl.textContent += '\n❌ Socket.IO não conectado\n';
+        outputEl.textContent += '\n✗ Socket.IO não conectado\n';
     }
 }
 
@@ -381,10 +387,10 @@ async function swarmInit() {
 
     const data = await apiPost('/api/docker/swarm-init', {});
     if (data.ok) {
-        resultEl.textContent = `✅ Swarm initialized:\n${data.output}`;
+        resultEl.textContent = `✓ Swarm initialized:\n${data.output}`;
         showSuccess('Swarm inicializado');
     } else {
-        resultEl.textContent = `❌ ${data.error}`;
+        resultEl.textContent = `✗ ${data.error}`;
         showError(data.error);
     }
     refreshSwarmServices();
@@ -524,7 +530,7 @@ async function swarmDeploy() {
     const logEl = document.getElementById('log-swarm');
     const outputEl = document.getElementById('log-output-swarm');
     logEl.style.display = 'block';
-    outputEl.textContent = '🚀 Iniciando deploy...\n';
+    outputEl.textContent = '⤴ Iniciando deploy...\n';
 
     if (typeof socket !== 'undefined') {
         socket.off('deploy:output');
@@ -535,9 +541,9 @@ async function swarmDeploy() {
             }
             if (data.done) {
                 if (data.exit_code === 0) {
-                    outputEl.textContent += '\n✅ Deploy concluído!\n';
+                    outputEl.textContent += '\n✓ Deploy concluído!\n';
                 } else {
-                    outputEl.textContent += `\n❌ Deploy falhou (exit code: ${data.exit_code})\n`;
+                    outputEl.textContent += `\n✗ Deploy falhou (exit code: ${data.exit_code})\n`;
                 }
             }
         });
@@ -547,6 +553,128 @@ async function swarmDeploy() {
             stack_name: stackName,
         });
     } else {
-        outputEl.textContent += '\n❌ Socket.IO não conectado\n';
+        outputEl.textContent += '\n✗ Socket.IO não conectado\n';
     }
 }
+
+
+// ── Delete Entry (-rm) ─────────────────────────────────────────────────
+function toggleRmMode(section) {
+    const listEl = document.getElementById(`file-list-${section}`);
+    const isRm = document.getElementById(`rm-mode-${section}`).checked;
+    listEl.classList.toggle('rm-active', isRm);
+}
+
+async function deleteEntry(section, name) {
+    const state = fileState[section];
+    const fullPath = state.pwd ? `${state.pwd}/${name}` : name;
+    const isDir = event?.target?.closest('.file-item')?.classList?.contains('dir') ?? false;
+
+    const msg = isDir
+        ? `Excluir pasta "${name}" e todo seu conteúdo?`
+        : `Excluir arquivo "${name}"?`;
+    if (!confirm(`⊘ ${msg}`)) return;
+
+    const data = await apiPost('/api/files/remove', {
+        section,
+        path: fullPath,
+        recursive: isDir,
+    });
+
+    if (data.ok) {
+        showSuccess(`"${name}" removido`);
+        // If the deleted file was open in editor, close it
+        if (state.currentFile === fullPath) {
+            state.currentFile = null;
+            const editorEl = document.getElementById(`editor-${section}`);
+            if (editorEl) editorEl.style.display = 'none';
+        }
+        loadFileList(section);
+    } else {
+        showError(`Erro ao remover: ${data.error}`);
+    }
+}
+
+// ── Event delegation for file-item removal ─────────────────────────────
+document.addEventListener('click', async (e) => {
+    const deleteBtn = e.target.closest('.file-delete-btn');
+    if (!deleteBtn) return;
+    e.stopPropagation();
+    const section = deleteBtn.dataset.section;
+    const name = deleteBtn.dataset.name;
+    const isDir = deleteBtn.dataset.isdir === 'true';
+    const state = fileState[section];
+    const fullPath = state.pwd ? `${state.pwd}/${name}` : name;
+
+    const msg = isDir
+        ? `Excluir pasta "${name}" e todo seu conteúdo?`
+        : `Excluir arquivo "${name}"?`;
+    if (!confirm(`⊘ ${msg}`)) return;
+
+    const data = await apiPost('/api/files/remove', {
+        section,
+        path: fullPath,
+        recursive: isDir,
+    });
+
+    if (data.ok) {
+        showSuccess(`"${name}" removido`);
+        if (state.currentFile === fullPath) {
+            state.currentFile = null;
+            const editorEl = document.getElementById(`editor-${section}`);
+            if (editorEl) editorEl.style.display = 'none';
+        }
+        loadFileList(section);
+    } else {
+        showError(`Erro ao remover: ${data.error}`);
+    }
+});
+
+// ── Event delegation for rm-mode click on file items ───────────────────
+document.addEventListener('click', (e) => {
+    const item = e.target.closest('.file-item');
+    if (!item) return;
+    if (e.target.closest('.file-delete-btn')) return; // handled above
+
+    const listEl = item.closest('.file-list');
+    if (!listEl) return;
+
+    // Extract section from list id: file-list-{section}
+    const section = listEl.id.replace('file-list-', '');
+    if (!section) return;
+
+    const isRm = document.getElementById(`rm-mode-${section}`)?.checked;
+    if (!isRm) return; // normal click, let the onclick handle it
+
+    // rm-mode: delete instead of open/navigate
+    e.preventDefault();
+    e.stopPropagation();
+
+    const name = item.dataset.name || item.textContent.trim();
+    const isDir = item.classList.contains('dir');
+    const state = fileState[section];
+    const fullPath = state.pwd ? `${state.pwd}/${name}` : name;
+
+    const msg = isDir
+        ? `Excluir pasta "${name}" e todo seu conteúdo?`
+        : `Excluir arquivo "${name}"?`;
+    if (!confirm(`⊘ ${msg}`)) return;
+
+    apiPost('/api/files/remove', {
+        section,
+        path: fullPath,
+        recursive: isDir,
+    }).then(data => {
+        if (data.ok) {
+            showSuccess(`"${name}" removido`);
+            if (state.currentFile === fullPath) {
+                state.currentFile = null;
+                const editorEl = document.getElementById(`editor-${section}`);
+                if (editorEl) editorEl.style.display = 'none';
+            }
+            loadFileList(section);
+        } else {
+            showError(`Erro ao remover: ${data.error}`);
+        }
+    });
+});

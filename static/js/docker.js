@@ -1,15 +1,33 @@
 /* ═══════════════════════════════════════════════════════════════════════
    DockerObs — Docker Commands & Cards
-   Auditoria: Pedro Reis · github.com/PedroHenriqueBRO
+   Pedrão: github.com/PedroHenriqueBRO
    ═══════════════════════════════════════════════════════════════════════ */
 
 let refreshIntervals = {};
+
+// ── Event delegation for action buttons ──────────────────────────────
+// Replaces fragile onclick strings with safe data-* attributes
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+
+  const action = btn.dataset.action;
+  const type = btn.dataset.type;
+  const name = btn.dataset.name;
+
+  switch (action) {
+    case 'start':     await startContainer(name); break;
+    case 'stop':      await stopContainer(name); break;
+    case 'remove':    await removeItem(type, name); break;
+    case 'inspect':   await inspectItem(type, name); break;
+  }
+});
 
 // ── Card Rendering ─────────────────────────────────────────────────────
 
 function renderTable(headers, rows, actions) {
     let html = '<table class="docker-table"><thead><tr>';
-    for (const h of headers) html += `<th>${h}</th>`;
+    for (const h of headers) html += `<th>${escHtml(h)}</th>`;
     if (actions) html += '<th>Ações</th>';
     html += '</tr></thead><tbody>';
     if (rows.length === 0) {
@@ -21,7 +39,7 @@ function renderTable(headers, rows, actions) {
             html += `<td>${cell}</td>`;
         }
         if (actions) {
-            html += '<td>';
+            html += '<td class="actions-cell">';
             for (const a of actions(row)) {
                 html += a;
             }
@@ -31,6 +49,18 @@ function renderTable(headers, rows, actions) {
     }
     html += '</tbody></table>';
     return html;
+}
+
+// ── Safe HTML attr escape ──────────────────────────────────────────────
+function escHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// ── Action button builder (safe: uses data-* instead of onclick) ─────
+function actionBtn(label, action, type, name, extraClass = '') {
+  const safeName = escHtml(name);
+  return `<button class="btn-action ${extraClass}" data-action="${action}" data-type="${escHtml(type)}" data-name="${safeName}">${label}</button>`;
 }
 
 // ── docker ps ──────────────────────────────────────────────────────────
@@ -52,9 +82,25 @@ async function refreshPs() {
         `<span class="${statusClass(c.State)}">${c.State || '-'}</span>`,
         c.Ports || '-',
     ]);
+
+    // BUG-2 FIXED: Added actions callback
     el.innerHTML = renderTable(
         ['NOME', 'IMAGEM', 'STATUS', 'PORTAS'],
-        rows
+        rows,
+        (rdata) => {
+            const idx = rows.indexOf(rdata);
+            const c = containers[idx];
+            if (!c) return [];
+            const name = c.Names || '';
+            const status = (c.State || '').toLowerCase();
+            const isRunning = status.startsWith('running') || status.startsWith('up');
+            const btns = [];
+            if (isRunning) {
+                btns.push(actionBtn('⏸ Parar', 'stop', 'container', name, 'stop'));
+            }
+            btns.push(actionBtn('⊡ Inspect', 'inspect', 'container', name, 'inspect'));
+            return btns;
+        }
     );
 }
 
@@ -91,13 +137,13 @@ async function refreshPsAll() {
             const isRunning = status.startsWith('running') || status.startsWith('up');
             const btns = [];
             if (isRunning) {
-                btns.push(`<button class="btn-action stop" onclick="stopContainer('${name}')">⏹ Parar</button>`);
+                btns.push(actionBtn('⏸ Parar', 'stop', 'container', name, 'stop'));
             }
             if (isStopped) {
-                btns.push(`<button class="btn-action start" onclick="startContainer('${name}')">▶ Start</button>`);
-                btns.push(`<button class="btn-action remove" onclick="removeContainer('${name}')">🗑 Remover</button>`);
+                btns.push(actionBtn('▸ Start', 'start', 'container', name, 'start'));
+                btns.push(actionBtn('⊘ Remover', 'remove', 'container', name, 'remove'));
             }
-            btns.push(`<button class="btn-action inspect" onclick="inspectItem('container','${name}')">🔍 Inspect</button>`);
+            btns.push(actionBtn('⊡ Inspect', 'inspect', 'container', name, 'inspect'));
             return btns;
         }
     );
@@ -132,8 +178,8 @@ async function refreshImages() {
             if (!img) return [];
             const name = img.Repository && img.Tag ? `${img.Repository}:${img.Tag}` : img.ID;
             return [
-                `<button class="btn-action remove" onclick="removeImage('${name}')">🗑 Remover</button>`,
-                `<button class="btn-action inspect" onclick="inspectItem('image','${name}')">🔍 Inspect</button>`,
+                actionBtn('⊘ Remover', 'remove', 'image', name, 'remove'),
+                actionBtn('⊡ Inspect', 'inspect', 'image', name, 'inspect'),
             ];
         }
     );
@@ -166,8 +212,8 @@ async function refreshVolumes() {
             if (!v) return [];
             const name = v.Name || '';
             return [
-                `<button class="btn-action remove" onclick="removeVolume('${name}')">🗑 Remover</button>`,
-                `<button class="btn-action inspect" onclick="inspectItem('volume','${name}')">🔍 Inspect</button>`,
+                actionBtn('⊘ Remover', 'remove', 'volume', name, 'remove'),
+                actionBtn('⊡ Inspect', 'inspect', 'volume', name, 'inspect'),
             ];
         }
     );
@@ -202,15 +248,14 @@ async function refreshNetworks() {
             if (!n) return [];
             const name = n.Name || n.ID || '';
             return [
-                `<button class="btn-action remove" onclick="removeNetwork('${name}')">🗑 Remover</button>`,
-                `<button class="btn-action inspect" onclick="inspectItem('network','${name}')">🔍 Inspect</button>`,
+                actionBtn('⊘ Remover', 'remove', 'network', name, 'remove'),
+                actionBtn('⊡ Inspect', 'inspect', 'network', name, 'inspect'),
             ];
         }
     );
 }
 
 // ── docker container stats ─────────────────────────────────────────────
-// (Called by websocket.js via socket.io)
 function renderStats(containers) {
     const el = document.getElementById('card-stats');
     if (!containers || containers.length === 0) {
@@ -234,73 +279,35 @@ function renderStats(containers) {
     );
 }
 
-// ── Actions ────────────────────────────────────────────────────────────
+// ── Actions (using data-* event delegation above) ────────────────────
 
 async function startContainer(name) {
     const result = await apiPost('/api/docker/start', { container: name });
-    if (result.ok) {
-        showSuccess(`Container "${name}" iniciado`);
-    } else {
-        showError(`Erro ao iniciar: ${result.error}`);
-    }
+    if (result.ok) showSuccess(`Container "${name}" iniciado`);
+    else showError(`Erro ao iniciar: ${result.error}`);
     refreshPsAll();
     refreshPs();
 }
 
 async function stopContainer(name) {
     const result = await apiPost('/api/docker/stop', { container: name });
-    if (result.ok) {
-        showSuccess(`Container "${name}" parado`);
-    } else {
-        showError(`Erro ao parar: ${result.error}`);
-    }
+    if (result.ok) showSuccess(`Container "${name}" parado`);
+    else showError(`Erro ao parar: ${result.error}`);
     refreshPsAll();
     refreshPs();
 }
 
-async function removeContainer(name) {
-    if (!confirm(`Remover container "${name}"?`)) return;
-    const result = await apiPost('/api/docker/remove', { type: 'container', name });
-    if (result.ok) {
-        showSuccess(`Container "${name}" removido`);
-    } else {
-        showError(`Erro ao remover: ${result.error}`);
-    }
+async function removeItem(type, name) {
+    if (!confirm(`Remover ${type} "${name}"?`)) return;
+    const result = await apiPost('/api/docker/remove', { type, name });
+    if (result.ok) showSuccess(`${type} "${name}" removido`);
+    else showError(`Erro ao remover: ${result.error}`);
+    // Refresh everything
     refreshPsAll();
     refreshPs();
-}
-
-async function removeImage(name) {
-    if (!confirm(`Remover imagem "${name}"?`)) return;
-    const result = await apiPost('/api/docker/remove', { type: 'image', name });
-    if (result.ok) {
-        showSuccess(`Imagem "${name}" removida`);
-    } else {
-        showError(`Erro ao remover: ${result.error}`);
-    }
-    refreshImages();
-}
-
-async function removeVolume(name) {
-    if (!confirm(`Remover volume "${name}"?`)) return;
-    const result = await apiPost('/api/docker/remove', { type: 'volume', name });
-    if (result.ok) {
-        showSuccess(`Volume "${name}" removido`);
-    } else {
-        showError(`Erro ao remover: ${result.error}`);
-    }
-    refreshVolumes();
-}
-
-async function removeNetwork(name) {
-    if (!confirm(`Remover network "${name}"?`)) return;
-    const result = await apiPost('/api/docker/remove', { type: 'network', name });
-    if (result.ok) {
-        showSuccess(`Network "${name}" removida`);
-    } else {
-        showError(`Erro ao remover: ${result.error}`);
-    }
-    refreshNetworks();
+    if (type === 'image') refreshImages();
+    if (type === 'volume') refreshVolumes();
+    if (type === 'network') refreshNetworks();
 }
 
 async function inspectItem(type, name) {
@@ -343,5 +350,4 @@ function startAutoRefresh() {
     }, 10000);
 }
 
-// Start auto-refresh on load
 document.addEventListener('DOMContentLoaded', startAutoRefresh);
