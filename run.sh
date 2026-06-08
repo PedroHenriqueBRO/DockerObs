@@ -20,6 +20,6 @@ source venv/bin/activate
 echo "   ➜ Instalando dependências..."
 pip install -q -r requirements.txt
 
-echo "   ➜ Iniciando servidor em http://localhost:5000"
+echo "   ➜ Iniciando servidor em http://localhost:8080"
 echo ""
 exec python app.py

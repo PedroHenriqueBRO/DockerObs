@@ -31,7 +31,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Acesse: **http://localhost:5000**
+Acesse: **http://localhost:8080**
 
 ## Estrutura do Projeto
 
@@ -63,7 +63,7 @@ dockerobs/
 O diretório raiz para os arquivos Docker é configurável. Por padrão, é `~/DockerObsRoot/`. Para alterar:
 
 ```bash
-curl -X POST http://localhost:5000/api/config \
+curl -X POST http://localhost:8080/api/config \
   -H 'Content-Type: application/json' \
   -d '{"root_path": "/caminho/desejado"}'
 ```
