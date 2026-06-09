@@ -3,6 +3,7 @@
 DockerObs — Docker Monitoring & Management Web App
 Auditoria: Pedro Reis · github.com/PedroHenriqueBRO
 """
+from __future__ import annotations
 
 import json
 import logging
