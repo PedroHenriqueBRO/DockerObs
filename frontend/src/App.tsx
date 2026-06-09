@@ -37,45 +37,47 @@ const AppContent: React.FC = () => {
   return (
     <div id="app-layout">
       <Sidebar />
-      <main id="main-content">
-        <Routes>
-          <Route path="/" element={<Navigate to="/observabilidade" replace />} />
-          <Route
-            path="/observabilidade"
-            element={
-              <PageWrapper>
-                <ObservabilidadePage />
-              </PageWrapper>
-            }
-          />
-          <Route
-            path="/dockerfile"
-            element={
-              <PageWrapper>
-                <DockerFilePage />
-              </PageWrapper>
-            }
-          />
-          <Route
-            path="/compose"
-            element={
-              <PageWrapper>
-                <ComposePage />
-              </PageWrapper>
-            }
-          />
-          <Route
-            path="/swarm"
-            element={
-              <PageWrapper>
-                <SwarmPage />
-              </PageWrapper>
-            }
-          />
-        </Routes>
-      </main>
+      <div id="content-area">
+        <main id="main-content">
+          <Routes>
+            <Route path="/" element={<Navigate to="/observabilidade" replace />} />
+            <Route
+              path="/observabilidade"
+              element={
+                <PageWrapper>
+                  <ObservabilidadePage />
+                </PageWrapper>
+              }
+            />
+            <Route
+              path="/dockerfile"
+              element={
+                <PageWrapper>
+                  <DockerFilePage />
+                </PageWrapper>
+              }
+            />
+            <Route
+              path="/compose"
+              element={
+                <PageWrapper>
+                  <ComposePage />
+                </PageWrapper>
+              }
+            />
+            <Route
+              path="/swarm"
+              element={
+                <PageWrapper>
+                  <SwarmPage />
+                </PageWrapper>
+              }
+            />
+          </Routes>
+        </main>
+        <Footer />
+      </div>
       <ToastContainer />
-      <Footer />
     </div>
   );
 };
