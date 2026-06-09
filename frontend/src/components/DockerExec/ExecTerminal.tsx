@@ -114,6 +114,13 @@ const ExecTerminal: React.FC<ExecTerminalProps> = ({
     setInputText('');
     updateCwd(text);
     consumedLinesRef.current = lines.length; // marca linhas já consumidas
+
+    // clear: limpa histórico local sem enviar ao backend
+    if (text === 'clear') {
+      setHistory([]);
+      return;
+    }
+
     onInput(text);
 
     if (text === 'exit') {

@@ -201,7 +201,7 @@ def exec_worker(sid: str, container: str, shell: str):
     process = None
     try:
         process = subprocess.Popen(
-            ['docker', 'exec', '-i', container, shell],
+            ['docker', 'exec', '-i', '-e', 'TERM=xterm-256color', container, shell],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT, text=True, bufsize=1
         )
