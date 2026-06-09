@@ -137,13 +137,11 @@ def stats_worker():
                             except json.JSONDecodeError:
                                 log.warning('stats: linha ignorada (JSON inválido): %s', line[:80])
                     log.info('stats: %d containers, %d clientes', len(containers), len(stats_clients))
-                    for sid in list(stats_clients):
-                        socketio.emit('stats:update', containers, to=sid)
+                    socketio.emit('stats:update', containers)
                 elif result['ok'] and not result['output']:
                     # Comando ok, mas nenhum container rodando — emite vazio p/ frontend saber
                     log.info('stats: sem output (nenhum container rodando?)')
-                    for sid in list(stats_clients):
-                        socketio.emit('stats:update', [], to=sid)
+                    socketio.emit('stats:update', [])
                 else:
                     log.error('stats: comando falhou — %s', result.get('error', 'erro desconhecido'))
             else:
