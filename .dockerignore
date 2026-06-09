@@ -1,0 +1,12 @@
+node_modules
+dist
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+.git
+*.log
+.env
+.env.*
+venv
+__pycache__
+*.pyc
+.hermes
