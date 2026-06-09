@@ -4,7 +4,6 @@
   flex-direction: column;
   gap: 16px;
   flex: 1;
-  overflow-y: auto;
 }
 
 .swarm-observability {
@@ -14,6 +13,9 @@
   padding: 16px;
   backdrop-filter: blur(8px);
   box-shadow: var(--shadow-sm);
+  max-height: 50vh;
+  overflow-y: auto;
+  flex-shrink: 0;
 }
 
 .swarm-section-title {
