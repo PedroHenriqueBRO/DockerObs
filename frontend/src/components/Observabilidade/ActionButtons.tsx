@@ -33,7 +33,7 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({
           title="Parar"
         >
           <Square size={10} />
-          <span>Parar</span>
+          <span>Stop</span>
         </button>
       )}
       {isStopped && onStart && (
@@ -53,7 +53,7 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({
           title="Remover"
         >
           <Trash2 size={10} />
-          <span>Remover</span>
+          <span>Remove</span>
         </button>
       )}
       {onInspect && (

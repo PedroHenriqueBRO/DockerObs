@@ -3,8 +3,8 @@
   <img alt="DockerObs" src="https://img.shields.io/badge/status-active-1d4ed8?style=for-the-badge&logo=docker&logoColor=white">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v1.2-9333ea?style=for-the-badge">
-  <img alt="v1.2" src="https://img.shields.io/badge/version-v1.2-2563eb?style=for-the-badge">
+  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v1.3-9333ea?style=for-the-badge">
+  <img alt="v1.3" src="https://img.shields.io/badge/version-v1.3-2563eb?style=for-the-badge">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/license-MIT-7e22ce?style=for-the-badge">
@@ -39,7 +39,17 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 
 ---
 
-## O Que Mudou — v1.0 → v1.1 → v1.2
+## O Que Mudou — v1.0 → v1.1 → v1.2 → v1.3
+
+### v1.3 (09/06/2026) — Ajustes de UI e localização
+
+| Aspecto | v1.2 | v1.3 |
+|---|---|---|
+| **Botão Stop** | "Parar" (português) | "Stop" (inglês, consistente com Start/Inspect) |
+| **Botão Remove** | "Remover" (português) | "Remove" (inglês) |
+| **Build log** | `max-height: 240px` fixo | `max-height: 60vh` com scroll (adaptável à viewport) |
+| **Logo** | Forma geométrica abstrata | **Baleia Docker estilizada** com conteineres no dorso |
+| **Footer** | GitHub + **v1.2** + **09/06/2026** | GitHub + **v1.3** + **09/06/2026** |
 
 ### v1.2 (09/06/2026) — Correções de conetividade do Socket.IO
 
@@ -53,7 +63,7 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 | **Tratamento de erros** | Nenhum — thread morria silenciosamente | `try/except` com `log.exception()` |
 | **Logging** | Sem logging | Logs estruturados (`🐳 INFO: stats: 2 containers, 1 clientes`) |
 | **Estado vazio** | "Aguardando dados de stats..." | "Carregando..." (mais enxuto) |
-| **Footer** | GitHub + **v1.1** + **09/06/2026** | GitHub + **v1.2** + **09/06/2026** |
+| **Footer** | GitHub + **v1.2** + **09/06/2026** | GitHub + **v1.3** + **09/06/2026** |
 
 ### v1.1 (09/06/2026) — React + TypeScript
 
@@ -66,7 +76,7 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 | **Sombras** | Básicas | Sombras em camadas (rim + glow + card) |
 | **Animações** | Só fadeIn | fadeIn, slideIn, pulse, toast, modal scale |
 | **Build** | Apenas Flask | Vite (chunks otimizados, ~82 kB gzip) |
-| **Footer** | Só link GitHub | GitHub + **v1.2** + **09/06/2026** |
+| **Footer** | Só link GitHub | GitHub + **v1.3** + **09/06/2026** |
 | **Cores** | Azul Docker escuro | Roxo/escuro com gradientes |
 | **Fontes** | Inter + JetBrains Mono | Inter + JetBrains Mono (Google Fonts) |
 | **Sirve Frontend React** | ❌ — servia `templates/index.html` (vanilla) | ✅ — `send_from_directory` aponta para `frontend/dist/` |
@@ -200,19 +210,20 @@ dockerobs/
 
 ## Stack Tecnológica
 
-| Camada | v1.0 | v1.1 | v1.2 |
-|--------|------|------|------|
-| **Backend** | Python + Flask + Socket.IO | Python + Flask + Socket.IO | Python + Flask + Socket.IO |
-| **Frontend** | HTML + CSS + JS vanilla | **React 18 + TypeScript + Vite** | **React 18 + TypeScript + Vite** |
-| **Ícones** | Unicode | **Lucide React + MUI Icons + SVG Docker** | Lucide React + MUI Icons + SVG Docker |
-| **Roteamento** | `location.hash` | **React Router DOM** | React Router DOM |
-| **Build** | Nenhum | **Vite** (chunks vendor/icons/socket) | Vite (chunks vendor/icons/socket) |
-| **Socket** | Socket.IO individual por página | Socket.IO individual por página | **Socket único compartilhado via Context** |
-| **Stats** | `threading.Thread` | `threading.Thread` | **Green thread eventlet + broadcast** |
+| Camada | v1.0 | v1.1 | v1.2 | v1.3 |
+|--------|------|------|------|------|
+| **Backend** | Python + Flask + Socket.IO | Python + Flask + Socket.IO | Python + Flask + Socket.IO | Python + Flask + Socket.IO |
+| **Frontend** | HTML + CSS + JS vanilla | **React 18 + TypeScript + Vite** | **React 18 + TypeScript + Vite** | **React 18 + TypeScript + Vite** |
+| **Ícones** | Unicode | **Lucide React + MUI Icons + SVG Docker** | Lucide React + MUI Icons + SVG Docker | **Baleia Docker SVG** (logo) |
+| **Roteamento** | `location.hash` | **React Router DOM** | React Router DOM | React Router DOM |
+| **Build** | Nenhum | **Vite** (chunks vendor/icons/socket) | Vite (chunks vendor/icons/socket) | Vite (chunks vendor/icons/socket) |
+| **Socket** | Socket.IO individual por página | Socket.IO individual por página | **Socket único compartilhado via Context** | Socket único compartilhado via Context |
+| **Stats** | `threading.Thread` | `threading.Thread` | **Green thread eventlet + broadcast** | Green thread eventlet + broadcast |
+| **Build log** | — | — | `max-height: 240px` | **`max-height: 60vh`** com scroll |
 | **Tempo Real** | Socket.IO | Socket.IO |
 | **Containerização** | Docker (ubuntu:20.04) | Docker (ubuntu:20.04 + **Node.js 20**) |
 
-### Bundles (v1.2)
+### Bundles (v1.3)
 
 | Chunk | Tamanho (gzip) | Conteúdo |
 |-------|---------------|----------|
