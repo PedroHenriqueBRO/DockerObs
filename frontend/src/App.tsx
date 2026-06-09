@@ -2,22 +2,20 @@ import React, { useEffect } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Sidebar from './components/Layout/Sidebar';
 import Footer from './components/Layout/Footer';
+import CommandPalette from './components/Shared/CommandPalette';
 import ObservabilidadePage from './pages/ObservabilidadePage';
 import DockerFilePage from './pages/DockerFilePage';
 import ComposePage from './pages/ComposePage';
 import SwarmPage from './pages/SwarmPage';
 import ToastContainer from './components/Shared/ToastContainer';
 import { SocketProvider, useSocketContext } from './context/SocketContext';
-import './styles/globals.css';
-import './styles/animations.css';
-import './App.css';
 
 const PageWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
   const key = location.pathname;
 
   return (
-    <div key={key} className="page-wrapper animate-fade-in">
+    <div key={key} className="flex-1 flex flex-col animate-[fadeIn_0.2s_ease-out]">
       {children}
     </div>
   );
@@ -27,17 +25,14 @@ const AppContent: React.FC = () => {
   const socketCtx = useSocketContext();
 
   useEffect(() => {
-    // Update ConnectionStatus in Sidebar via socket connection state
-    // The ConnectionStatus component inside Sidebar uses a context or prop
-    // We'll use a simple approach: store connection in window
     (window as any).__dockerobs_socket = socketCtx;
   }, [socketCtx]);
 
   return (
-    <div id="app-layout">
+    <div className="flex h-screen overflow-hidden bg-whale-950">
       <Sidebar />
-      <div id="content-area">
-        <main id="main-content">
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+        <main className="flex-1 overflow-y-auto p-6 lg:p-7 flex flex-col">
           <Routes>
             <Route path="/" element={<Navigate to="/observabilidade" replace />} />
             <Route
@@ -86,6 +81,7 @@ const App: React.FC = () => {
     <HashRouter>
       <SocketProvider>
         <AppContent />
+        <CommandPalette />
       </SocketProvider>
     </HashRouter>
   );
