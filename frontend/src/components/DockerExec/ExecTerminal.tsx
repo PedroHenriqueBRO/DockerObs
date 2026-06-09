@@ -11,9 +11,17 @@ interface ExecTerminalProps {
   execMode: 'bash' | 'command' | null;
 }
 
-/* ── Remove sequências ANSI ── */
+/* ── Remove sequências ANSI (incluindo OSC para título da janela) ── */
 const stripAnsi = (s: string): string =>
-  s.replace(/\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g, '');
+  s
+    // OSC sequences: ESC ] ... BEL (\x07)  — ex: \x1b]0;root@host:~/path\x07
+    .replace(/\x1B\][^\x07\x1B]*(\x07|\x1B\\)/g, '')
+    // CSI / ESC sequences padrão
+    .replace(/\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g, '')
+    // BEL solto que possa ter sobrado
+    .replace(/\x07/g, '')
+    // Trim
+    .trim();
 
 /* ── Detecta se uma linha começa com prompt real ── */
 const isPromptLine = (s: string): boolean =>
