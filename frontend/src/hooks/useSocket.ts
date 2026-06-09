@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import type { DockerStats } from '../types/docker';
 
@@ -61,22 +61,22 @@ export function useSocket() {
     };
   }, []);
 
-  const subscribeStats = () => {
+  const subscribeStats = useCallback(() => {
     shouldSubscribe.current = true;
     if (socketRef.current?.connected && !statsSubscribed.current) {
       socketRef.current.emit('stats:subscribe');
       statsSubscribed.current = true;
     }
-  };
+  }, []);
 
-  const unsubscribeStats = () => {
+  const unsubscribeStats = useCallback(() => {
     shouldSubscribe.current = false;
     if (socketRef.current?.connected && statsSubscribed.current) {
       socketRef.current.emit('stats:unsubscribe');
       statsSubscribed.current = false;
       setStats(null);
     }
-  };
+  }, []);
 
   const emitBuild = (data: {
     section: string;
