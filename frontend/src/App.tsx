@@ -84,7 +84,9 @@ const AppContent: React.FC = () => {
 const App: React.FC = () => {
   return (
     <HashRouter>
-      <AppContent />
+      <SocketProvider>
+        <AppContent />
+      </SocketProvider>
     </HashRouter>
   );
 };
