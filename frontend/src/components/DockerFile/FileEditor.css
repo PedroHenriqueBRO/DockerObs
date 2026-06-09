@@ -75,6 +75,8 @@
   padding: 12px 16px;
   border-top: 1px solid var(--border);
   background: rgba(147, 51, 234, 0.02);
+  overflow-y: auto;
+  max-height: 60vh;
 }
 
 .panel-title {
@@ -184,7 +186,7 @@
   background: var(--editor-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  max-height: 240px;
+  max-height: none;
   overflow-y: auto;
 }
 
