@@ -5,8 +5,6 @@ import {
   FileCode2,
   Layers,
   Server,
-  Github,
-  Container,
 } from 'lucide-react';
 import { DockerIcon } from '../Icons/DockerIcons';
 
@@ -82,8 +80,8 @@ const Sidebar: React.FC = () => {
         })}
       </nav>
 
-      {/* Connection Status */}
-      <div className="px-4 py-3">
+      {/* Connection Status — rodapé da sidebar */}
+      <div className="border-t border-docker-400/10 px-4 py-3">
         <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-whale-950/50 border border-docker-400/5">
           <span
             className={`w-2 h-2 rounded-full ${
@@ -94,19 +92,6 @@ const Sidebar: React.FC = () => {
             {connected ? 'Conectado' : 'Conectando...'}
           </span>
         </div>
-      </div>
-
-      {/* Auditoria Footer */}
-      <div className="border-t border-docker-400/10 px-4 py-3">
-        <a
-          href="https://github.com/PedroHenriqueBRO"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 text-xs text-slate-500 hover:text-docker-400 transition-colors duration-200 group"
-        >
-          <Github size={12} className="group-hover:scale-110 transition-transform" />
-          <span>Pedro Reis · github.com/PedroHenriqueBRO</span>
-        </a>
       </div>
     </aside>
   );
