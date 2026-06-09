@@ -165,18 +165,18 @@ htop_clients = set()
 _htop_started = False
 
 def htop_worker():
-    """Executa htop -b -n 1 a cada 2s e emite saída crua via Socket.IO."""
-    log.info('htop_worker iniciada — polling htop a cada 2s')
+    """Executa top -b -n 1 a cada 2s e emite saída crua via Socket.IO."""
+    log.info('process_worker iniciada — polling top a cada 2s')
     while True:
         try:
             if htop_clients:
-                result = docker_run(['htop', '-b', '-n', '1'])
+                result = docker_run(['top', '-b', '-n', '1'])
                 if result['ok'] and result['output']:
                     socketio.emit('htop:update', {'output': result['output']})
                 elif result['ok'] and not result['output']:
                     socketio.emit('htop:update', {'output': '(sem saída — nenhum processo?)'})
                 else:
-                    log.error('htop: comando falhou — %s', result.get('error', 'erro desconhecido'))
+                    log.error('process_worker: comando falhou — %s', result.get('error', 'erro desconhecido'))
             else:
                 pass
         except Exception as e:

@@ -12,7 +12,7 @@ const HtopTerminal: React.FC = () => {
     return () => unsubscribeHtop();
   }, [subscribeHtop, unsubscribeHtop]);
 
-  // Mantém scroll no topo a cada atualização (htop é full-screen)
+  // Mantém scroll no topo a cada atualização (a saída é substituída por completo)
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
@@ -24,7 +24,7 @@ const HtopTerminal: React.FC = () => {
       <div className="htop-terminal-header">
         <div className="flex items-center gap-2">
           <Terminal size={14} className="text-docker-400" />
-          <span className="text-sm font-semibold text-slate-200">Process Monitor (htop)</span>
+          <span className="text-sm font-semibold text-slate-200">Process Monitor</span>
           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-400/10 rounded">
             <Activity size={8} className="animate-pulse" />
             LIVE
@@ -39,11 +39,13 @@ const HtopTerminal: React.FC = () => {
           </span>
         </div>
       </div>
-      <pre ref={scrollRef} className="htop-terminal-content">
-        {htopOutput || (
-          <span className="text-slate-600">(aguardando saída do htop...)</span>
-        )}
-      </pre>
+      <div className="htop-terminal-body">
+        <pre ref={scrollRef} className="htop-terminal-content">
+          {htopOutput || (
+            <span className="text-slate-600">(aguardando saída do htop...)</span>
+          )}
+        </pre>
+      </div>
     </div>
   );
 };
