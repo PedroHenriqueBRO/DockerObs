@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import type { DockerStats } from '../types/docker';
-import { useDockerStore } from '../store/useDockerStore';
+import { getDockerState, setDockerState } from '../store/useDockerStore';
 
 export function useSocket() {
   const socketRef = useRef<Socket | null>(null);
@@ -38,42 +38,46 @@ export function useSocket() {
 
     socket.on('stats:update', (containers: DockerStats[]) => {
       setStats(containers);
-      // Also push to Zustand store for global access
-      useDockerStore.getState().setStats(containers);
+      setDockerState({ stats: containers });
     });
 
     socket.on('build:output', (data: { line: string; done: boolean; exit_code?: number }) => {
       setBuildOutput((prev) => {
         if (prev && !prev.done) {
-          return { line: prev.line + '\n' + data.line, done: data.done, exit_code: data.exit_code };
+          const merged = { line: prev.line + '\n' + data.line, done: data.done, exit_code: data.exit_code };
+          setDockerState({ buildOutput: merged });
+          return merged;
         }
+        setDockerState({ buildOutput: data });
         return data;
       });
-      // Also push to Zustand store
-      useDockerStore.getState().setBuildOutput(data);
-      if (data.done) setTimeout(() => useDockerStore.getState().setBuildOutput(null), 3000);
+      if (data.done) setTimeout(() => setDockerState({ buildOutput: null }), 3000);
     });
 
     socket.on('compose:output', (data: { line: string; done: boolean; exit_code?: number }) => {
       setComposeOutput((prev) => {
         if (prev && !prev.done) {
-          return { line: prev.line + '\n' + data.line, done: data.done, exit_code: data.exit_code };
+          const merged = { line: prev.line + '\n' + data.line, done: data.done, exit_code: data.exit_code };
+          setDockerState({ composeOutput: merged });
+          return merged;
         }
+        setDockerState({ composeOutput: data });
         return data;
       });
-      useDockerStore.getState().setComposeOutput(data);
-      if (data.done) setTimeout(() => useDockerStore.getState().setComposeOutput(null), 3000);
+      if (data.done) setTimeout(() => setDockerState({ composeOutput: null }), 3000);
     });
 
     socket.on('deploy:output', (data: { line: string; done: boolean; exit_code?: number }) => {
       setDeployOutput((prev) => {
         if (prev && !prev.done) {
-          return { line: prev.line + '\n' + data.line, done: data.done, exit_code: data.exit_code };
+          const merged = { line: prev.line + '\n' + data.line, done: data.done, exit_code: data.exit_code };
+          setDockerState({ deployOutput: merged });
+          return merged;
         }
+        setDockerState({ deployOutput: data });
         return data;
       });
-      useDockerStore.getState().setDeployOutput(data);
-      if (data.done) setTimeout(() => useDockerStore.getState().setDeployOutput(null), 3000);
+      if (data.done) setTimeout(() => setDockerState({ deployOutput: null }), 3000);
     });
 
     return () => {
@@ -95,7 +99,7 @@ export function useSocket() {
       socketRef.current.emit('stats:unsubscribe');
       statsSubscribed.current = false;
       setStats(null);
-      useDockerStore.getState().setStats(null);
+      setDockerState({ stats: null });
     }
   }, []);
 
@@ -105,25 +109,25 @@ export function useSocket() {
     tag: string;
   }) => {
     setBuildOutput(null);
-    useDockerStore.getState().setBuildOutput(null);
+    setDockerState({ buildOutput: null });
     socketRef.current?.emit('build:start', data);
   };
 
   const emitComposeUp = (data: { file: string; flags: Record<string, boolean> }) => {
     setComposeOutput(null);
-    useDockerStore.getState().setComposeOutput(null);
+    setDockerState({ composeOutput: null });
     socketRef.current?.emit('compose:up', data);
   };
 
   const emitComposeDown = (data: { file: string }) => {
     setComposeOutput(null);
-    useDockerStore.getState().setComposeOutput(null);
+    setDockerState({ composeOutput: null });
     socketRef.current?.emit('compose:down', data);
   };
 
   const emitDeploy = (data: { file: string; stack_name: string }) => {
     setDeployOutput(null);
-    useDockerStore.getState().setDeployOutput(null);
+    setDockerState({ deployOutput: null });
     socketRef.current?.emit('deploy:start', data);
   };
 
