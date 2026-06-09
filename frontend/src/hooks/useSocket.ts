@@ -1,0 +1,105 @@
+import { useEffect, useRef, useState } from 'react';
+import { io, Socket } from 'socket.io-client';
+import type { DockerStats } from '../types/docker';
+
+export function useSocket() {
+  const socketRef = useRef<Socket | null>(null);
+  const [connected, setConnected] = useState(false);
+  const [stats, setStats] = useState<DockerStats[] | null>(null);
+  const [buildOutput, setBuildOutput] = useState<{ line: string; done: boolean; exit_code?: number } | null>(null);
+  const [composeOutput, setComposeOutput] = useState<{ line: string; done: boolean; exit_code?: number } | null>(null);
+  const [deployOutput, setDeployOutput] = useState<{ line: string; done: boolean; exit_code?: number } | null>(null);
+  const statsSubscribed = useRef(false);
+
+  useEffect(() => {
+    const socket = io({
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+    });
+
+    socketRef.current = socket;
+
+    socket.on('connect', () => setConnected(true));
+    socket.on('disconnect', () => {
+      setConnected(false);
+      statsSubscribed.current = false;
+    });
+    socket.on('connect_error', () => setConnected(false));
+
+    socket.on('stats:update', (containers: DockerStats[]) => {
+      setStats(containers);
+    });
+
+    socket.on('build:output', (data: { line: string; done: boolean; exit_code?: number }) => {
+      setBuildOutput(data);
+    });
+
+    socket.on('compose:output', (data: { line: string; done: boolean; exit_code?: number }) => {
+      setComposeOutput(data);
+    });
+
+    socket.on('deploy:output', (data: { line: string; done: boolean; exit_code?: number }) => {
+      setDeployOutput(data);
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, []);
+
+  const subscribeStats = () => {
+    if (socketRef.current?.connected && !statsSubscribed.current) {
+      socketRef.current.emit('stats:subscribe');
+      statsSubscribed.current = true;
+    }
+  };
+
+  const unsubscribeStats = () => {
+    if (socketRef.current?.connected && statsSubscribed.current) {
+      socketRef.current.emit('stats:unsubscribe');
+      statsSubscribed.current = false;
+      setStats(null);
+    }
+  };
+
+  const emitBuild = (data: {
+    section: string;
+    workdir: string;
+    tag: string;
+    dockerfile: string;
+  }) => {
+    setBuildOutput(null);
+    socketRef.current?.emit('build:start', data);
+  };
+
+  const emitComposeUp = (data: { file: string; flags: Record<string, boolean> }) => {
+    setComposeOutput(null);
+    socketRef.current?.emit('compose:up', data);
+  };
+
+  const emitComposeDown = (data: { file: string }) => {
+    setComposeOutput(null);
+    socketRef.current?.emit('compose:down', data);
+  };
+
+  const emitDeploy = (data: { file: string; stack_name: string }) => {
+    setDeployOutput(null);
+    socketRef.current?.emit('deploy:start', data);
+  };
+
+  return {
+    connected,
+    stats,
+    buildOutput,
+    composeOutput,
+    deployOutput,
+    subscribeStats,
+    unsubscribeStats,
+    emitBuild,
+    emitComposeUp,
+    emitComposeDown,
+    emitDeploy,
+  };
+}
