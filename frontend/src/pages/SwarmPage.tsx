@@ -1,0 +1,203 @@
+import React, { useState, useCallback, useEffect } from 'react';
+import { RefreshCw, Search, Radio } from 'lucide-react';
+import FileBrowser from '../components/DockerFile/FileBrowser';
+import FileEditor from '../components/DockerFile/FileEditor';
+import DockerTable from '../components/Observabilidade/DockerTable';
+import DockerCard from '../components/Observabilidade/DockerCard';
+import { apiGet, apiPost } from '../services/api';
+import { truncate } from '../utils/formatters';
+import { showError, showSuccess } from '../components/Shared/ToastContainer';
+import type { SwarmService, SwarmTask } from '../types/docker';
+import './SwarmPage.css';
+
+const SwarmPage: React.FC = () => {
+  const [pwd, setPwd] = useState('');
+  const [currentFile, setCurrentFile] = useState<{ path: string; name: string } | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [services, setServices] = useState<SwarmService[]>([]);
+  const [tasks, setTasks] = useState<SwarmTask[]>([]);
+  const [stackName, setStackName] = useState('');
+  const [stackServices, setStackServices] = useState<SwarmService[] | null>(null);
+  const [initResult, setInitResult] = useState('');
+
+  const fetchServices = useCallback(async () => {
+    const data = await apiGet('/api/docker/services');
+    if (data.ok && data.output) {
+      const lines = data.output.split('\n').filter(Boolean);
+      const svcs = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+      setServices(svcs);
+    }
+  }, []);
+
+  const fetchServicePs = useCallback(async () => {
+    if (services.length === 0) { setTasks([]); return; }
+    const allTasks: SwarmTask[] = [];
+    for (const svc of services) {
+      const name = svc.Name || '';
+      if (!name) continue;
+      const data = await apiGet(`/api/docker/service-ps?service=${encodeURIComponent(name)}`);
+      if (data.ok && data.output) {
+        const lines = data.output.split('\n').filter(Boolean);
+        for (const l of lines) {
+          try {
+            const task = JSON.parse(l);
+            task.ServiceName = name;
+            allTasks.push(task);
+          } catch { /* skip */ }
+        }
+      }
+    }
+    setTasks(allTasks);
+  }, [services]);
+
+  useEffect(() => { fetchServices(); }, [fetchServices]);
+  useEffect(() => { fetchServicePs(); }, [fetchServicePs]);
+
+  const handleSwarmInit = async () => {
+    setInitResult('Inicializando swarm...');
+    const data = await apiPost('/api/docker/swarm-init', {});
+    if (data.ok) {
+      setInitResult(`✓ Swarm initialized:\n${data.output}`);
+      showSuccess('Swarm inicializado');
+    } else {
+      setInitResult(`✗ ${data.error}`);
+      showError(data.error || 'Erro desconhecido');
+    }
+    fetchServices();
+  };
+
+  const handleStackServices = async () => {
+    if (!stackName.trim()) { showError('Digite o nome do stack'); return; }
+    const data = await apiGet(`/api/docker/stack-services?name=${encodeURIComponent(stackName)}`);
+    if (data.ok && data.output) {
+      const lines = data.output.split('\n').filter(Boolean);
+      const svcs = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+      setStackServices(svcs);
+    } else {
+      setStackServices([]);
+    }
+  };
+
+  const handleFileSelect = useCallback((path: string, name: string) => {
+    setCurrentFile({ path, name });
+  }, []);
+
+  return (
+    <div className="page animate-fade-in">
+      <h2 className="page-title gradient-text">DockerSwarm</h2>
+      <div className="swarm-page-layout">
+        {/* Swarm Observability */}
+        <div className="swarm-observability">
+          <h3 className="swarm-section-title">Observabilidade Swarm</h3>
+          <div className="swarm-actions">
+            <button className="btn-primary" onClick={handleSwarmInit}>
+              <Radio size={14} />
+              <span>Swarm Init</span>
+            </button>
+            <button className="btn-secondary" onClick={fetchServices}>
+              <RefreshCw size={14} />
+              <span>Service LS</span>
+            </button>
+          </div>
+          {initResult && <pre className="swarm-init-result">{initResult}</pre>}
+
+          <h4 className="swarm-subtitle">docker service ls</h4>
+          <DockerCard title="docker service ls">
+            <DockerTable
+              headers={['ID', 'NAME', 'MODE', 'REPLICAS', 'IMAGE', 'PORTS']}
+              rows={services.map((s) => [
+                truncate(s.ID || '-', 14),
+                s.Name || '-',
+                s.Mode || '-',
+                s.Replicas || '-',
+                s.Image || '-',
+                s.Ports || '-',
+              ])}
+            />
+          </DockerCard>
+
+          <h4 className="swarm-subtitle">docker service ps</h4>
+          <DockerCard title="docker service ps">
+            <DockerTable
+              headers={['SERVIÇO', 'TASK ID', 'IMAGE', 'DESIRED', 'CURRENT', 'NODE']}
+              rows={tasks.map((t) => [
+                t.ServiceName || '-',
+                truncate(t.ID || '-', 14),
+                truncate(t.Image || '-', 20),
+                t.DesiredState || '-',
+                t.CurrentState || '-',
+                t.Node || '-',
+              ])}
+            />
+          </DockerCard>
+
+          <h4 className="swarm-subtitle">docker stack services</h4>
+          <div className="stack-search-row">
+            <input
+              type="text"
+              value={stackName}
+              onChange={(e) => setStackName(e.target.value)}
+              placeholder="Nome do stack"
+              className="action-input"
+              onKeyDown={(e) => e.key === 'Enter' && handleStackServices()}
+            />
+            <button className="btn-secondary" onClick={handleStackServices}>
+              <Search size={14} />
+              <span>Buscar</span>
+            </button>
+          </div>
+          <DockerCard title="Stack Services">
+            {stackServices === null ? (
+              <div className="muted" style={{ padding: 16, textAlign: 'center' }}>Informe o nome e clique em Buscar</div>
+            ) : stackServices.length === 0 ? (
+              <div className="muted" style={{ padding: 16, textAlign: 'center' }}>Nenhum serviço encontrado</div>
+            ) : (
+              <DockerTable
+                headers={['ID', 'NAME', 'MODE', 'REPLICAS', 'IMAGE', 'PORTS']}
+                rows={stackServices.map((s) => [
+                  truncate(s.ID || '-', 14),
+                  s.Name || '-',
+                  s.Mode || '-',
+                  s.Replicas || '-',
+                  s.Image || '-',
+                  s.Ports || '-',
+                ])}
+              />
+            )}
+          </DockerCard>
+        </div>
+
+        {/* Swarm File Manager */}
+        <div className="swarm-file-section">
+          <h4 className="swarm-subtitle">Swarm Files</h4>
+          <div className="file-manager-layout" style={{ flex: 1 }}>
+            <FileBrowser
+              section="swarm"
+              pwd={pwd}
+              onPwdChange={(p) => { setPwd(p); setRefreshKey((k) => k + 1); }}
+              onFileSelect={handleFileSelect}
+              refreshKey={refreshKey}
+            />
+            {currentFile ? (
+              <FileEditor
+                section="swarm"
+                filePath={currentFile.path}
+                fileName={currentFile.name}
+                onClose={() => setCurrentFile(null)}
+              />
+            ) : (
+              <div className="no-file-selected">
+                <div className="no-file-content">
+                  <span className="no-file-icon">⬡</span>
+                  <p>Selecione um arquivo Swarm para editar</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SwarmPage;
