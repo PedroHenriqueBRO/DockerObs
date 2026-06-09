@@ -155,9 +155,11 @@ def stats_worker():
                     log.debug('stats: aguardando clientes...')
         except Exception as e:
             log.exception('stats_worker: erro inesperado — %s', e)
-        eventlet.sleep(2)
+        time.sleep(2)
 
-threading.Thread(target=stats_worker, daemon=True).start()
+# Inicia stats_worker como tarefa de background do eventlet (green thread)
+# threading.Thread nativo + eventlet pode fazer socketio.emit falhar silenciosamente
+socketio.start_background_task(stats_worker)
 
 
 # ── Routes ──────────────────────────────────────────────────────────────

@@ -22,6 +22,11 @@ export function useSocket() {
 
     socketRef.current = socket;
 
+    // ── Debug: logar todos os eventos recebidos ────────────────────────
+    socket.onAny((event: string, ...args: any[]) => {
+      console.log(`[SocketIO] evento recebido: "${event}"`, args);
+    });
+
     socket.on('connect', () => {
       setConnected(true);
       if (shouldSubscribe.current && !statsSubscribed.current) {
