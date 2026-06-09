@@ -25,7 +25,7 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({
   const isStopped = s.startsWith('exited') || s.startsWith('created') || s.startsWith('remove');
 
   return (
-    <span className="actions-cell">
+    <span className="actions-cell flex items-center gap-1.5">
       {isRunning && onStop && (
         <button
           className="btn-action stop"
