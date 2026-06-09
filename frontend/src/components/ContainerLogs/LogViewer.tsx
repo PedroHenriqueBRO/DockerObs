@@ -35,7 +35,7 @@ const LogViewer: React.FC<LogViewerProps> = ({ lines, containerName, onClose }) 
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-3 border-b border-whale-800/50 bg-whale-900/80 shrink-0">
         <div className="flex items-center gap-2 min-w-0">

@@ -186,17 +186,21 @@ def htop_worker():
 # ── Container Logs Workers ──────────────────────────────────────────────
 log_subscribers: dict[str, set] = {}
 log_workers: dict[str, threading.Thread] = {}
+log_processes: dict[str, subprocess.Popen] = {}  # rastrear processos para kill
 _log_lock = threading.Lock()
 
 def logs_worker(container_name: str):
     """Executa docker logs --tail 100 -f e emite linhas para subscribers do container."""
     log.info('logs_worker iniciada para container: %s', container_name)
+    process = None
     try:
         process = subprocess.Popen(
             ['docker', 'logs', '--tail', '100', '-f', container_name],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, bufsize=1
         )
+        with _log_lock:
+            log_processes[container_name] = process
         for line in iter(process.stdout.readline, ''):
             with _log_lock:
                 if container_name not in log_subscribers or not log_subscribers[container_name]:
@@ -214,6 +218,7 @@ def logs_worker(container_name: str):
     finally:
         with _log_lock:
             log_workers.pop(container_name, None)
+            log_processes.pop(container_name, None)
 
 
 # ── Routes ──────────────────────────────────────────────────────────────
@@ -628,10 +633,20 @@ def logs_subscribe(data):
         if container not in log_subscribers:
             log_subscribers[container] = set()
         log_subscribers[container].add(request.sid)
-        if container not in log_workers:
-            t = threading.Thread(target=logs_worker, args=(container,), daemon=True)
-            log_workers[container] = t
-            t.start()
+
+        # Sempre reinicia o worker para garantir --tail 100 fresco
+        if container in log_processes and log_processes[container]:
+            log.info('logs: matando worker anterior de %s para reiniciar com --tail 100', container)
+            try:
+                log_processes[container].kill()
+            except Exception:
+                pass
+        if container in log_workers:
+            del log_workers[container]
+
+        t = threading.Thread(target=logs_worker, args=(container,), daemon=True)
+        log_workers[container] = t
+        t.start()
 
 
 @socketio.on('logs:unsubscribe')

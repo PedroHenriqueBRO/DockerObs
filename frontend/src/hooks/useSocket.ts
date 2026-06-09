@@ -55,7 +55,7 @@ export function useSocket() {
     socket.on('logs:line', (data: { container: string; line: string }) => {
       setLogsLines((prev) => {
         const next = [...prev, data.line];
-        return next.length > 500 ? next.slice(-500) : next;
+        return next.length > 100 ? next.slice(-100) : next;
       });
     });
 
