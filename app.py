@@ -157,9 +157,9 @@ def stats_worker():
             log.exception('stats_worker: erro inesperado — %s', e)
         time.sleep(2)
 
-# Inicia stats_worker como tarefa de background do eventlet (green thread)
-# threading.Thread nativo + eventlet pode fazer socketio.emit falhar silenciosamente
-socketio.start_background_task(stats_worker)
+# Inicia stats_worker quando o primeiro cliente conectar
+# (start_background_task no módulo pode executar antes do eventlet hub estar ativo)
+_stats_started = False
 
 
 # ── Routes ──────────────────────────────────────────────────────────────
@@ -535,7 +535,11 @@ def handle_build(data):
 
 @socketio.on('connect')
 def handle_connect():
-    pass
+    global _stats_started
+    if not _stats_started:
+        _stats_started = True
+        log.info('primeiro cliente conectou — iniciando stats_worker')
+        socketio.start_background_task(stats_worker)
 
 
 @socketio.on('stats:subscribe')
