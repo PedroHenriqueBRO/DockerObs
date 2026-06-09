@@ -138,10 +138,10 @@ interface DockerState {
   setDeployOutput: (output: OutputEvent | null) => void;
 }
 
-export const useDockerStore = create<DockerState>((set) => ({
+const useDockerStore = create<DockerState>((set) => ({
   // ── Sidebar ──
-  activeSection: 'observabilidade',
-  setActiveSection: (section) => set({ activeSection: section }),
+  activeSection: 'observabilidade' as SectionKey,
+  setActiveSection: (section: SectionKey) => set({ activeSection: section }),
 
   // ── Docker data ──
   containers: [],
@@ -162,24 +162,20 @@ export const useDockerStore = create<DockerState>((set) => ({
   deployOutput: null,
 
   // ── Actions ──
-  setContainers: (containers) => set({ containers }),
-  setContainersAll: (containersAll) => set({ containersAll }),
-  setImages: (images) => set({ images }),
-  setVolumes: (volumes) => set({ volumes }),
-  setNetworks: (networks) => set({ networks }),
-  setStats: (stats) => set({ stats }),
-  setServices: (services) => set({ services }),
-  setTasks: (tasks) => set({ tasks }),
-  setLoading: (key, value) => set((state) => ({
+  setContainers: (containers: DockerContainer[]) => set({ containers }),
+  setContainersAll: (containersAll: DockerContainer[]) => set({ containersAll }),
+  setImages: (images: DockerImage[]) => set({ images }),
+  setVolumes: (volumes: DockerVolume[]) => set({ volumes }),
+  setNetworks: (networks: DockerNetwork[]) => set({ networks }),
+  setStats: (stats: DockerStats[] | null) => set({ stats }),
+  setServices: (services: SwarmService[]) => set({ services }),
+  setTasks: (tasks: SwarmTask[]) => set({ tasks }),
+  setLoading: (key: string, value: boolean) => set((state) => ({
     loading: { ...state.loading, [key]: value },
   })),
-  setBuildOutput: (output) => set({ buildOutput: output }),
-  setComposeOutput: (output) => set({ composeOutput: output }),
-  setDeployOutput: (output) => set({ deployOutput: output }),
+  setBuildOutput: (output: OutputEvent | null) => set({ buildOutput: output }),
+  setComposeOutput: (output: OutputEvent | null) => set({ composeOutput: output }),
+  setDeployOutput: (output: OutputEvent | null) => set({ deployOutput: output }),
 }));
 
-// ── Helper: Subscribe stats via store ──
-// This is called by the socket hook to push live data into Zustand
-export function subscribeStatsToStore(stats: DockerStats[] | null) {
-  useDockerStore.getState().setStats(stats);
-}
+export { useDockerStore };
