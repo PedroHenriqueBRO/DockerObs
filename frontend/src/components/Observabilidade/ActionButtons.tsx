@@ -46,7 +46,7 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({
           <span>Start</span>
         </button>
       )}
-      {isStopped && onRemove && (
+      {(itemType !== 'container' || isStopped) && onRemove && (
         <button
           className="btn-action remove"
           onClick={() => onRemove(itemType, name)}
