@@ -224,17 +224,17 @@ const ExecTerminal: React.FC<ExecTerminalProps> = ({
               </div>
             )}
 
-            {/* Input integrado na última linha */}
+            {/* Input integrado na última linha — sem prompt falso, o bash já manda o real */}
             {!isDone && execMode === 'bash' && (
               <div className="flex items-center gap-0 mt-0.5">
-                <span className="text-slate-500 select-none shrink-0 mr-1">$</span>
                 <input
                   ref={inputRef}
                   type="text"
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  className="flex-1 bg-transparent border-none outline-none text-slate-100 font-mono text-xs p-0 m-0 min-w-0 caret-emerald-400"
+                  placeholder="digite um comando..."
+                  className="flex-1 bg-transparent border-none outline-none text-slate-100 font-mono text-xs p-0 m-0 min-w-0 caret-emerald-400 placeholder-slate-600"
                   style={{ lineHeight: 'inherit' }}
                   autoComplete="off"
                   autoCorrect="off"
