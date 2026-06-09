@@ -196,33 +196,82 @@ _exec_lock = threading.Lock()
 
 
 def exec_worker(sid: str, container: str, shell: str):
-    """Mantém sessão docker exec -i aberta, lê stdout e emite via Socket.IO."""
-    log.info('exec_worker iniciada para %s via %s', container, shell)
+    """Mantém sessão docker exec -it com PTY real, lê stdout e emite via Socket.IO."""
+    import pty as pty_mod
+    import os as os_mod
+    import select as select_mod
+
+    log.info('exec_worker iniciada para %s via %s (PTY)', container, shell)
+    master_fd = None
     process = None
     try:
+        # Cria um pseudo-terminal real
+        master_fd, slave_fd = pty_mod.openpty()
         process = subprocess.Popen(
             ['docker', 'exec', '-it', '-e', 'TERM=xterm-256color', container, shell],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, text=True, bufsize=1
+            stdin=slave_fd, stdout=slave_fd, stderr=slave_fd,
+            close_fds=True, preexec_fn=os_mod.setsid
         )
+        os_mod.close(slave_fd)
+
         with _exec_lock:
             if sid in exec_sessions:
                 exec_sessions[sid]['process'] = process
+                exec_sessions[sid]['master_fd'] = master_fd
 
-        for line in iter(process.stdout.readline, ''):
-            clean_line = line.rstrip('\r\n')
-            socketio.emit('exec:output', {
-                'line': clean_line, 'done': False,
-            }, to=sid)
-        process.stdout.close()
-        process.wait()
+        # Leitura não-bloqueante do PTY
+        def reader():
+            nonlocal master_fd
+            buf = ''
+            try:
+                while True:
+                    r, _, _ = select_mod.select([master_fd], [], [], 0.3)
+                    if r:
+                        data = os_mod.read(master_fd, 4096)
+                        if not data:
+                            break
+                        buf += data.decode('utf-8', errors='replace')
+                        # Emite linhas completas
+                        while '\n' in buf:
+                            line, buf = buf.split('\n', 1)
+                            clean = line.rstrip('\r')
+                            if clean:
+                                socketio.emit('exec:output', {
+                                    'line': clean, 'done': False,
+                                }, to=sid)
+                    else:
+                        if process is not None and process.poll() is not None:
+                            break
+            except (OSError, ValueError, TypeError):
+                pass
+            finally:
+                # Emite resto do buffer
+                if buf.strip():
+                    clean = buf.rstrip('\r\n')
+                    if clean:
+                        socketio.emit('exec:output', {
+                            'line': clean, 'done': False,
+                        }, to=sid)
+                try:
+                    os_mod.close(master_fd)
+                except (OSError, TypeError):
+                    pass
+                socketio.emit('exec:output', {'line': '', 'done': True}, to=sid)
+
+        reader_thread = threading.Thread(target=reader, daemon=True)
+        reader_thread.start()
+        reader_thread.join()
     except Exception as e:
         log.error('exec_worker(%s): erro — %s', container, e)
         socketio.emit('exec:output', {'line': f'Error: {e}', 'done': True}, to=sid)
     finally:
         with _exec_lock:
             exec_sessions.pop(sid, None)
-        socketio.emit('exec:output', {'line': '', 'done': True}, to=sid)
+        if process:
+            try:
+                process.kill()
+            except Exception:
+                pass
 
 def logs_worker(container_name: str):
     """Executa docker logs --tail 100 -f e emite linhas para subscribers do container."""
@@ -529,28 +578,33 @@ def handle_exec_start(data):
 
 @socketio.on('exec:input')
 def handle_exec_input(data):
-    """Envia input para a sessão interativa."""
+    """Envia input para a sessão interativa via PTY."""
     text = data.get('text', '')
     with _exec_lock:
         session = exec_sessions.get(request.sid)
-        if session and session.get('process'):
+        if session and session.get('master_fd'):
             try:
-                session['process'].stdin.write(text + '\n')
-                session['process'].stdin.flush()
+                os.write(session['master_fd'], (text + '\n').encode())
             except Exception:
                 pass
 
 
 @socketio.on('exec:stop')
 def handle_exec_stop():
-    """Mata a sessão interativa atual."""
+    """Mata a sessão interativa atual e fecha o PTY."""
     with _exec_lock:
         session = exec_sessions.pop(request.sid, None)
-        if session and session.get('process'):
-            try:
-                session['process'].kill()
-            except Exception:
-                pass
+        if session:
+            if session.get('process'):
+                try:
+                    session['process'].kill()
+                except Exception:
+                    pass
+            if session.get('master_fd'):
+                try:
+                    os.close(session['master_fd'])
+                except Exception:
+                    pass
 
 
 @socketio.on('exec:command')
