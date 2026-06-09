@@ -7,3 +7,5 @@ dist/
 build/
 frontend/node_modules/
 frontend/dist/
+frontend/tsconfig.tsbuildinfo
+.hermes/

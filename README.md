@@ -53,6 +53,10 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 | **Footer** | Só link GitHub | GitHub + **v1.1** + **09/06/2026** |
 | **Cores** | Azul Docker escuro | Roxo/escuro com gradientes |
 | **Fontes** | Inter + JetBrains Mono | Inter + JetBrains Mono (Google Fonts) |
+| **Sirve Frontend React** | ❌ — servia `templates/index.html` (vanilla) | ✅ — `send_from_directory` aponta para `frontend/dist/` |
+| **Import eventlet** | `monkey_patch()` depois do Flask | `monkey_patch()` antes do Flask (corrige crash na subida) |
+| **Porta padrão** | 8080 | 5050 |
+| **Dockerfile** | Camada única (pip + npm build junto) | Multi-camada com cache otimizado + Node.js 20 |
 
 ---
 

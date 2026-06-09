@@ -1,0 +1,18 @@
+services:
+    dockerobs:
+        container_name: DockerObs
+        build: .
+        image: dockerobs
+        ports:
+            - "5050:5050"
+        volumes:
+            - volumeDockerObs:/root
+            - /var/run/docker.sock:/var/run/docker.sock
+            - /home/drux/ArquivosDockerObs:/root/DockerObsRoot
+        tty: true
+        stdin_open: true
+        environment:
+      # Força o CLI a usar o socket local em vez de procurar na rede TCP
+            - DOCKER_HOST=unix:///var/run/docker.sock
+volumes:
+    volumeDockerObs:

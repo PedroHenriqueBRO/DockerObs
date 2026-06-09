@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    DockerObs — Socket.IO Client for Real-time Stats
-   Auditoria: Pedro Reis · github.com/PedroHenriqueBRO
+   Pedrão: github.com/PedroHenriqueBRO
    ═══════════════════════════════════════════════════════════════════════ */
 
 let socket = null;
@@ -15,7 +15,7 @@ function initSocket() {
     });
 
     socket.on('connect', () => {
-        console.log('🐳 Socket.IO connected');
+        updateConnectionStatus(true);
         // If observabilidade is active, subscribe
         const activeSection = document.querySelector('.section.active');
         if (activeSection && activeSection.id === 'section-observabilidade') {
@@ -24,7 +24,7 @@ function initSocket() {
     });
 
     socket.on('disconnect', () => {
-        console.log('Socket.IO disconnected');
+        updateConnectionStatus(false);
         statsSubscribed = false;
     });
 
@@ -36,7 +36,20 @@ function initSocket() {
 
     socket.on('connect_error', (err) => {
         console.warn('Socket.IO connection error:', err.message);
+        updateConnectionStatus(false);
     });
+}
+
+function updateConnectionStatus(connected) {
+    const statusEl = document.getElementById('connection-status');
+    if (!statusEl) return;
+    if (connected) {
+        statusEl.innerHTML = '<span class="status-dot connected"></span> Conectado';
+        statusEl.className = 'connection-status connected';
+    } else {
+        statusEl.innerHTML = '<span class="status-dot disconnected"></span> Desconectado';
+        statusEl.className = 'connection-status disconnected';
+    }
 }
 
 function subscribeStats() {

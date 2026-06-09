@@ -12,14 +12,18 @@ import time
 import glob as glob_mod
 
 import eventlet
-from flask import Flask, jsonify, request, render_template, send_from_directory
-from flask_socketio import SocketIO, emit
-
 eventlet.monkey_patch()
+
+from flask import Flask, jsonify, request, send_from_directory
+from flask_socketio import SocketIO, emit
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'dockerobs-secret'
 socketio = SocketIO(app, cors_allowed_origins='*', async_mode='eventlet')
+
+# ── Frontend dist path (React build) ────────────────────────────────────
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+FRONTEND_DIST = os.path.join(BASE_DIR, 'frontend', 'dist')
 
 # ── Config ──────────────────────────────────────────────────────────────
 CONFIG_PATH = os.path.expanduser('~/.dockerobs_config.json')
@@ -135,7 +139,12 @@ threading.Thread(target=stats_worker, daemon=True).start()
 
 @app.route('/')
 def index():
-    return render_template('index.html', config=CONFIG)
+    return send_from_directory(FRONTEND_DIST, 'index.html')
+
+
+@app.route('/assets/<path:filename>')
+def frontend_assets(filename):
+    return send_from_directory(FRONTEND_DIST, f'assets/{filename}')
 
 
 # ── Config API ──────────────────────────────────────────────────────────
@@ -223,7 +232,7 @@ def docker_inspect():
     data = request.get_json(force=True)
     itype = data.get('type', 'container')
     name = data.get('name', '')
-    result = docker_run(['docker', 'inspect', itype, name])
+    result = docker_run(['docker', 'inspect', '--type', itype, name])
     # Try to parse as JSON for pretty display
     if result['ok'] and result['output']:
         try:
@@ -232,6 +241,34 @@ def docker_inspect():
         except json.JSONDecodeError:
             pass
     return jsonify(result)
+
+
+@app.route('/api/files/remove', methods=['POST'])
+def files_remove():
+    data = request.get_json(force=True)
+    section = data.get('section', 'dockerfile')
+    subpath = data.get('path', '')
+    recursive = data.get('recursive', False)
+    base = get_base_dir(section)
+    target = safe_path(base, subpath)
+    if not target:
+        return jsonify({'ok': False, 'error': 'Path outside allowed directory'})
+    try:
+        if os.path.isdir(target):
+            if recursive:
+                import shutil
+                shutil.rmtree(target)
+            else:
+                os.rmdir(target)
+        elif os.path.isfile(target):
+            os.remove(target)
+        else:
+            return jsonify({'ok': False, 'error': 'Path does not exist'})
+        return jsonify({'ok': True})
+    except OSError as e:
+        return jsonify({'ok': False, 'error': str(e)})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)})
 
 
 # ── File API ────────────────────────────────────────────────────────────
@@ -326,33 +363,9 @@ def files_create():
         return jsonify({'ok': False, 'error': 'File already exists'})
 
     templates = {
-        'dockerfile': (
-            'FROM ubuntu:latest\n'
-            'RUN apt-get update && apt-get install -y --no-install-recommends \\\n'
-            '    ca-certificates \\\n'
-            '    && rm -rf /var/lib/apt/lists/*\n'
-            'CMD ["/bin/bash"]\n'
-        ),
-        'compose': (
-            "version: '3.8'\n"
-            "services:\n"
-            "  app:\n"
-            "    image: nginx:latest\n"
-            "    ports:\n"
-            '      - "80:80"\n'
-        ),
-        'swarm': (
-            "version: '3.8'\n"
-            "services:\n"
-            "  app:\n"
-            "    image: nginx:latest\n"
-            "    deploy:\n"
-            "      replicas: 3\n"
-            "      restart_policy:\n"
-            "        condition: any\n"
-            "    ports:\n"
-            '      - "80:80"\n'
-        ),
+        'dockerfile': '',
+        'compose': '',
+        'swarm': '',
     }
     content = templates.get(template_key, '')
     try:
@@ -515,7 +528,7 @@ def handle_disconnect():
 
 # ── Main ────────────────────────────────────────────────────────────────
 if __name__ == '__main__':
-    print('🐳 DockerObs starting on http://0.0.0.0:8080')
+    print('🐳 DockerObs starting on http://0.0.0.0:5050')
     print(f'   Root path: {CONFIG.get("root_path", DEFAULT_ROOT)}')
     print(f'   Auditoria: Pedro Reis · github.com/PedroHenriqueBRO')
-    socketio.run(app, host='0.0.0.0', port=8080, debug=True)
+    socketio.run(app, host='0.0.0.0', port=5050, debug=True)
