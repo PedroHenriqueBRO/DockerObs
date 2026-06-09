@@ -201,7 +201,7 @@ def exec_worker(sid: str, container: str, shell: str):
     process = None
     try:
         process = subprocess.Popen(
-            ['docker', 'exec', '-i', '-e', 'TERM=xterm-256color', container, shell],
+            ['docker', 'exec', '-it', '-e', 'TERM=xterm-256color', container, shell],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT, text=True, bufsize=1
         )
@@ -210,8 +210,9 @@ def exec_worker(sid: str, container: str, shell: str):
                 exec_sessions[sid]['process'] = process
 
         for line in iter(process.stdout.readline, ''):
+            clean_line = line.rstrip('\r\n')
             socketio.emit('exec:output', {
-                'line': line.rstrip(), 'done': False,
+                'line': clean_line, 'done': False,
             }, to=sid)
         process.stdout.close()
         process.wait()

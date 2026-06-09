@@ -11,10 +11,15 @@ interface ExecTerminalProps {
   execMode: 'bash' | 'command' | null;
 }
 
-interface HistoryEntry {
-  type: 'command' | 'output';
-  text: string;
-}
+/* ── Remove sequências ANSI ── */
+const stripAnsi = (s: string): string =>
+  s.replace(/\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g, '');
+
+/* ── Detecta se uma linha começa com prompt real ── */
+const isPromptLine = (s: string): boolean =>
+  /^[\w@.:\u00b7-]+:[\w@.:\/\u00b7-]+[#$]/.test(s) ||
+  /^bash-\d+(\.\d+)?[$#]/.test(s) ||
+  /^sh-\d+(\.\d+)?[$#]/.test(s);
 
 const ExecTerminal: React.FC<ExecTerminalProps> = ({
   lines,
@@ -28,32 +33,27 @@ const ExecTerminal: React.FC<ExecTerminalProps> = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [inputText, setInputText] = useState('');
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [cwd, setCwd] = useState('~');
+  const [localLines, setLocalLines] = useState<string[]>([]);
   const autoScrollRef = useRef(true);
-  const consumedLinesRef = useRef(0);
+  const lastLineCountRef = useRef(0);
 
-  /* ── Nome curto do container (remove / inicial) ── */
-  const shortName = containerName?.replace(/^\//, '') || '';
-
-  /* ── Sincroniza lines do backend → history como output ── */
+  /* ── Sincroniza lines do backend, stripping ANSI ── */
   useEffect(() => {
-    if (lines.length > consumedLinesRef.current) {
-      const newOutput = lines.slice(consumedLinesRef.current);
-      consumedLinesRef.current = lines.length;
-      setHistory((prev) => [
-        ...prev,
-        ...newOutput.map((l) => ({ type: 'output' as const, text: l })),
-      ]);
+    if (lines.length > lastLineCountRef.current) {
+      const newRaw = lines.slice(lastLineCountRef.current);
+      lastLineCountRef.current = lines.length;
+      const cleaned = newRaw.map(stripAnsi).filter((l) => l !== '');
+      if (cleaned.length > 0) {
+        setLocalLines((prev) => [...prev, ...cleaned]);
+      }
     }
   }, [lines]);
 
   /* ── Reset quando troca de container ── */
   useEffect(() => {
-    setHistory([]);
+    setLocalLines([]);
     setInputText('');
-    setCwd('~');
-    consumedLinesRef.current = 0;
+    lastLineCountRef.current = 0;
   }, [containerName, execMode]);
 
   /* ── Auto-scroll ── */
@@ -61,12 +61,12 @@ const ExecTerminal: React.FC<ExecTerminalProps> = ({
     if (autoScrollRef.current && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [history, inputText]);
+  }, [localLines]);
 
   /* ── Foco ── */
   useEffect(() => {
     if (execMode === 'bash' && containerName && !isDone) {
-      inputRef.current?.focus();
+      setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [execMode, containerName, isDone]);
 
@@ -76,48 +76,20 @@ const ExecTerminal: React.FC<ExecTerminalProps> = ({
     autoScrollRef.current = scrollHeight - scrollTop - clientHeight < 50;
   }, []);
 
-  /* ── Atualiza cwd em cd ── */
-  const updateCwd = (cmd: string) => {
-    if (!cmd.startsWith('cd ')) return;
-    const dir = cmd.slice(3).trim();
-    if (dir === '..' || dir === '../') {
-      setCwd((prev) => {
-        if (prev === '~' || prev === '/') return '/';
-        const parts = prev.split('/').filter(Boolean);
-        parts.pop();
-        return parts.length === 0 ? '/' : '/' + parts.join('/');
-      });
-    } else if (dir.startsWith('/')) {
-      setCwd(dir);
-    } else if (dir === '~' || dir === '') {
-      setCwd('~');
-    } else {
-      setCwd((prev) => {
-        const base = prev === '~' ? '/root' : prev;
-        const joined = base.endsWith('/') ? base + dir : base + '/' + dir;
-        return joined.replace(/\/+/g, '/');
-      });
-    }
-  };
-
   /* ── Submit ── */
   const handleSubmit = useCallback(() => {
     const text = inputText.trim();
-    if (isDone) return;
-
-    if (!text) {
+    if (isDone || !text) {
       setInputText('');
       return;
     }
 
-    setHistory((prev) => [...prev, { type: 'command', text }]);
     setInputText('');
-    updateCwd(text);
-    consumedLinesRef.current = lines.length; // marca linhas já consumidas
 
-    // clear: limpa histórico local sem enviar ao backend
+    // clear: limpa local
     if (text === 'clear') {
-      setHistory([]);
+      setLocalLines([]);
+      lastLineCountRef.current = lines.length;
       return;
     }
 
@@ -138,27 +110,18 @@ const ExecTerminal: React.FC<ExecTerminalProps> = ({
     [handleSubmit],
   );
 
-  /* ── Renderiza prompt colorido ── */
-  const renderPrompt = (): React.ReactNode => (
-    <>
-      <span className="text-emerald-400/70 select-none">root@{shortName}:</span>
-      <span className="text-purple-400 select-none">{cwd}</span>
-      <span className="text-emerald-400/70 select-none"># </span>
-    </>
-  );
-
-  const renderHistoryEntry = (entry: HistoryEntry, i: number) => {
-    if (entry.type === 'command') {
-      return (
-        <div key={i} className="whitespace-pre-wrap break-all rounded px-1 -mx-1">
-          {renderPrompt()}
-          <span className="text-slate-100 font-semibold">{entry.text}</span>
-        </div>
-      );
-    }
+  /* ── Renderiza uma linha do terminal ── */
+  const renderLine = (line: string, i: number) => {
+    const isPrompt = isPromptLine(line);
     return (
-      <div key={i} className="whitespace-pre-wrap break-all rounded px-1 -mx-1 text-slate-300">
-        {entry.text || '\u00A0'}
+      <div
+        key={i}
+        className={
+          'whitespace-pre-wrap break-all rounded px-1 -mx-1 ' +
+          (isPrompt ? 'text-emerald-300 font-semibold' : 'text-slate-300')
+        }
+      >
+        {line || '\u00A0'}
       </div>
     );
   };
@@ -184,10 +147,15 @@ const ExecTerminal: React.FC<ExecTerminalProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-3 border-b border-whale-800/50 bg-whale-900/80 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <Terminal size={14} className={`shrink-0 ${execMode === 'bash' ? 'text-emerald-400' : 'text-docker-400'}`} />
+          <Terminal
+            size={14}
+            className={`shrink-0 ${execMode === 'bash' ? 'text-emerald-400' : 'text-docker-400'}`}
+          />
           <span className="text-sm font-semibold text-slate-200 truncate">
             {execMode === 'bash' ? 'Terminal' : 'Comando'}:{' '}
-            <span className={execMode === 'bash' ? 'text-emerald-400' : 'text-docker-400'}>{containerName}</span>
+            <span className={execMode === 'bash' ? 'text-emerald-400' : 'text-docker-400'}>
+              {containerName}
+            </span>
           </span>
           {isDone && (
             <span className="text-[10px] text-slate-500 font-mono shrink-0">(finalizado)</span>
@@ -211,45 +179,47 @@ const ExecTerminal: React.FC<ExecTerminalProps> = ({
         style={{ scrollBehavior: 'smooth' }}
       >
         {execMode === 'command' ? (
-          /* ── Modo command: output simples com numeração ── */
-          history.length === 0 && lines.length === 0 ? (
+          /* ── Modo command: output com numeração ── */
+          localLines.length === 0 ? (
             <div className="flex items-center justify-center h-full text-slate-600">
               <span>Aguardando execução do comando...</span>
             </div>
           ) : (
-            history.map((entry, i) => (
-              <div key={i} className="text-slate-300 whitespace-pre-wrap hover:bg-white/[0.02] rounded px-1 -mx-1">
-                <span className="text-slate-600 mr-2 select-none">{String(i + 1).padStart(4, '0')}</span>
-                {entry.text || '\u00A0'}
+            localLines.map((line, i) => (
+              <div
+                key={i}
+                className="text-slate-300 whitespace-pre-wrap hover:bg-white/[0.02] rounded px-1 -mx-1"
+              >
+                <span className="text-slate-600 mr-2 select-none">
+                  {String(i + 1).padStart(4, '0')}
+                </span>
+                {line || '\u00A0'}
               </div>
             ))
           )
         ) : (
-          /* ── Modo bash: terminal com prompt ── */
+          /* ── Modo bash: terminal real ── */
           <>
-            {history.length === 0 && !isDone ? (
-              <div className="text-slate-500 mb-2">
-                Conectado a <span className="text-emerald-400">{shortName}</span>. Digite um comando abaixo.
+            {localLines.length === 0 ? (
+              <div className="flex items-center justify-center h-full text-slate-600">
+                <span>Aguardando conexão com o shell...</span>
               </div>
             ) : (
-              history.map((entry, i) => renderHistoryEntry(entry, i))
+              localLines.map((line, i) => renderLine(line, i))
             )}
 
             {/* Sessão encerrada */}
             {isDone && (
-              <>
-                {history.map((entry, i) => renderHistoryEntry(entry, i))}
-                <div className="mt-2 text-slate-500 italic">
-                  <span className="text-rose-400/60">───</span> Sessão encerrada{' '}
-                  <span className="text-rose-400/60">───</span>
-                </div>
-              </>
+              <div className="mt-2 text-slate-500 italic">
+                <span className="text-rose-400/60">───</span> Sessão encerrada{' '}
+                <span className="text-rose-400/60">───</span>
+              </div>
             )}
 
-            {/* Linha ativa: prompt + input */}
+            {/* Input integrado na última linha */}
             {!isDone && execMode === 'bash' && (
               <div className="flex items-center gap-0 mt-0.5">
-                {renderPrompt()}
+                <span className="text-slate-500 select-none shrink-0 mr-1">$</span>
                 <input
                   ref={inputRef}
                   type="text"
