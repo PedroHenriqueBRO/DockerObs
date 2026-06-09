@@ -1,0 +1,35 @@
+/* ── Htop Terminal ──────────────────────────── */
+.htop-terminal {
+  @apply rounded-xl overflow-hidden border border-docker-400/10 bg-[#0a0a0f];
+}
+
+.htop-terminal-header {
+  @apply flex items-center justify-between px-5 py-3 bg-whale-900/80 border-b border-docker-400/10;
+}
+
+.htop-terminal-content {
+  @apply p-4 font-mono text-xs leading-relaxed overflow-auto;
+  max-height: 420px;
+  min-height: 220px;
+  white-space: pre;
+  color: #e2e8f0;
+  background: #0a0a0f;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(13, 183, 237, 0.15) transparent;
+}
+
+/* Scrollbar para webkit */
+.htop-terminal-content::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.htop-terminal-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+.htop-terminal-content::-webkit-scrollbar-thumb {
+  background: rgba(13, 183, 237, 0.15);
+  border-radius: 3px;
+}
+.htop-terminal-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(13, 183, 237, 0.3);
+}

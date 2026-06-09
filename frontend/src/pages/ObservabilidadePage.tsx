@@ -3,6 +3,7 @@ import DockerCard from '../components/Observabilidade/DockerCard';
 import DockerTable from '../components/Observabilidade/DockerTable';
 import StatsLiveCard from '../components/Observabilidade/StatsLiveCard';
 import ActionButtons from '../components/Observabilidade/ActionButtons';
+import HtopTerminal from '../components/Observabilidade/HtopTerminal';
 import LoadingSpinner from '../components/Shared/LoadingSpinner';
 import { useSocketContext } from '../context/SocketContext';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
@@ -132,6 +133,11 @@ const ObservabilidadePage: React.FC = () => {
       {data.loading['all'] && data.containers.length === 0 ? (
         <LoadingSpinner />
       ) : (
+      <>
+        {/* ── HTOP Monitor ── */}
+        <div className="mb-6">
+          <HtopTerminal />
+        </div>
       <div className="cards-grid">
         <DockerCard title="docker ps" onRefresh={fetchAll}>
           <DockerTable
@@ -200,6 +206,7 @@ const ObservabilidadePage: React.FC = () => {
           <StatsLiveCard stats={stats} loading={!connected} />
         </DockerCard>
       </div>
+      </>
       )}
 
       <InspectModal

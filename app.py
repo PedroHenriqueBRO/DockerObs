@@ -159,6 +159,61 @@ def stats_worker():
 # (start_background_task no módulo pode executar antes do eventlet hub estar ativo)
 _stats_started = False
 
+# ── HTOP Thread ─────────────────────────────────────────────────────────
+htop_clients = set()
+_htop_started = False
+
+def htop_worker():
+    """Executa htop -b -n 1 a cada 2s e emite saída crua via Socket.IO."""
+    log.info('htop_worker iniciada — polling htop a cada 2s')
+    while True:
+        try:
+            if htop_clients:
+                result = docker_run(['htop', '-b', '-n', '1'])
+                if result['ok'] and result['output']:
+                    socketio.emit('htop:update', {'output': result['output']})
+                elif result['ok'] and not result['output']:
+                    socketio.emit('htop:update', {'output': '(sem saída — nenhum processo?)'})
+                else:
+                    log.error('htop: comando falhou — %s', result.get('error', 'erro desconhecido'))
+            else:
+                pass
+        except Exception as e:
+            log.exception('htop_worker: erro inesperado — %s', e)
+        time.sleep(2)
+
+# ── Container Logs Workers ──────────────────────────────────────────────
+log_subscribers: dict[str, set] = {}
+log_workers: dict[str, threading.Thread] = {}
+_log_lock = threading.Lock()
+
+def logs_worker(container_name: str):
+    """Executa docker logs --tail 100 -f e emite linhas para subscribers do container."""
+    log.info('logs_worker iniciada para container: %s', container_name)
+    try:
+        process = subprocess.Popen(
+            ['docker', 'logs', '--tail', '100', '-f', container_name],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, bufsize=1
+        )
+        for line in iter(process.stdout.readline, ''):
+            with _log_lock:
+                if container_name not in log_subscribers or not log_subscribers[container_name]:
+                    process.kill()
+                    break
+                line_text = line.rstrip()
+                for sid in list(log_subscribers[container_name]):
+                    socketio.emit('logs:line', {
+                        'container': container_name,
+                        'line': line_text,
+                    }, to=sid)
+        process.wait()
+    except Exception as e:
+        log.error('logs_worker(%s): erro — %s', container_name, e)
+    finally:
+        with _log_lock:
+            log_workers.pop(container_name, None)
+
 
 # ── Routes ──────────────────────────────────────────────────────────────
 
@@ -528,11 +583,15 @@ def handle_build(data):
 
 @socketio.on('connect')
 def handle_connect():
-    global _stats_started
+    global _stats_started, _htop_started
     if not _stats_started:
         _stats_started = True
         log.info('primeiro cliente conectou — iniciando stats_worker')
         socketio.start_background_task(stats_worker)
+    if not _htop_started:
+        _htop_started = True
+        log.info('iniciando htop_worker')
+        socketio.start_background_task(htop_worker)
 
 
 @socketio.on('stats:subscribe')
@@ -545,9 +604,54 @@ def stats_unsubscribe():
     stats_clients.discard(request.sid)
 
 
+# ── HTOP ────────────────────────────────────────────────────────────────
+
+@socketio.on('htop:subscribe')
+def htop_subscribe():
+    htop_clients.add(request.sid)
+
+
+@socketio.on('htop:unsubscribe')
+def htop_unsubscribe():
+    htop_clients.discard(request.sid)
+
+
+# ── Container Logs ──────────────────────────────────────────────────────
+
+@socketio.on('logs:subscribe')
+def logs_subscribe(data):
+    container = data.get('container', '')
+    if not container:
+        return
+    with _log_lock:
+        if container not in log_subscribers:
+            log_subscribers[container] = set()
+        log_subscribers[container].add(request.sid)
+        if container not in log_workers:
+            t = threading.Thread(target=logs_worker, args=(container,), daemon=True)
+            log_workers[container] = t
+            t.start()
+
+
+@socketio.on('logs:unsubscribe')
+def logs_unsubscribe(data):
+    container = data.get('container', '')
+    with _log_lock:
+        if container in log_subscribers:
+            log_subscribers[container].discard(request.sid)
+            if not log_subscribers[container]:
+                del log_subscribers[container]
+
+
 @socketio.on('disconnect')
 def handle_disconnect():
     stats_clients.discard(request.sid)
+    htop_clients.discard(request.sid)
+    with _log_lock:
+        for container, sids in list(log_subscribers.items()):
+            sids.discard(request.sid)
+            if not sids:
+                del log_subscribers[container]
 
 
 # ── Main ────────────────────────────────────────────────────────────────

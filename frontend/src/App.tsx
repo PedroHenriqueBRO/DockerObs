@@ -7,6 +7,7 @@ import ObservabilidadePage from './pages/ObservabilidadePage';
 import DockerFilePage from './pages/DockerFilePage';
 import ComposePage from './pages/ComposePage';
 import SwarmPage from './pages/SwarmPage';
+import ContainerLogsPage from './pages/ContainerLogsPage';
 import ToastContainer from './components/Shared/ToastContainer';
 import { SocketProvider, useSocketContext } from './context/SocketContext';
 
@@ -64,6 +65,14 @@ const AppContent: React.FC = () => {
               element={
                 <PageWrapper>
                   <SwarmPage />
+                </PageWrapper>
+              }
+            />
+            <Route
+              path="/container-logs"
+              element={
+                <PageWrapper>
+                  <ContainerLogsPage />
                 </PageWrapper>
               }
             />

@@ -5,6 +5,7 @@ services:
         image: dockerobs
         ports:
             - "5050:5050"
+        pid: "host"
         volumes:
             - volumeDockerObs:/root
             - /var/run/docker.sock:/var/run/docker.sock
