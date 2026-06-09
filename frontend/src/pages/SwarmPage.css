@@ -15,6 +15,8 @@
   backdrop-filter: blur(8px);
   box-shadow: var(--shadow-sm);
   flex-shrink: 0;
+  max-height: 40vh;
+  overflow-y: auto;
 }
 
 .swarm-section-title {
@@ -103,6 +105,42 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  min-height: 0;
+}
+
+/* ── File Manager (mesmo layout do DockerFile/Compose) ── */
+.swarm-file-section .file-manager-layout {
+  display: flex;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+}
+
+.swarm-file-section .no-file-selected {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card-bg);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(8px);
+}
+
+.swarm-file-section .no-file-content {
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.swarm-file-section .no-file-icon {
+  font-size: 40px;
+  display: block;
+  margin-bottom: 12px;
+  opacity: 0.3;
+}
+
+.swarm-file-section .no-file-content p {
+  font-size: 14px;
 }
 
 .muted {
