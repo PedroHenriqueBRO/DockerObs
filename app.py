@@ -503,7 +503,6 @@ def handle_deploy(data):
 def handle_build(data):
     workdir = data.get('workdir', '')
     tag = data.get('tag', '')
-    dockerfile = data.get('dockerfile', '')
     section = data.get('section', 'dockerfile')
     base = get_base_dir(section)
 
@@ -515,10 +514,6 @@ def handle_build(data):
     cmd = ['docker', 'build']
     if tag:
         cmd.extend(['-t', tag])
-    if dockerfile:
-        df_path = safe_path(base, dockerfile)
-        if df_path:
-            cmd.extend(['-f', df_path])
     cmd.append(build_dir)
 
     thread = threading.Thread(

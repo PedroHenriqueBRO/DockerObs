@@ -92,7 +92,6 @@ export function useSocket() {
     section: string;
     workdir: string;
     tag: string;
-    dockerfile: string;
   }) => {
     setBuildOutput(null);
     socketRef.current?.emit('build:start', data);

@@ -18,8 +18,6 @@ const FileEditor: React.FC<FileEditorProps> = ({ section, filePath, fileName, on
   const [saveStatus, setSaveStatus] = useState('');
   const [tag, setTag] = useState('');
   const [flagT, setFlagT] = useState(false);
-  const [flagF, setFlagF] = useState(false);
-  const [dockerfilePath, setDockerfilePath] = useState('');
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
   const { buildOutput, composeOutput, deployOutput, emitBuild, emitComposeUp, emitComposeDown, emitDeploy } = useSocket();
 
@@ -75,8 +73,8 @@ const FileEditor: React.FC<FileEditorProps> = ({ section, filePath, fileName, on
   };
 
   const handleBuild = () => {
-    const workdir = ''; // state.pwd would need to be passed
-    emitBuild({ section, workdir, tag: flagT ? tag : '', dockerfile: flagF ? (dockerfilePath || filePath || '') : '' });
+    const workdir = filePath ? filePath.split('/').slice(0, -1).join('/') : '';
+    emitBuild({ section, workdir, tag: flagT ? tag : '' });
   };
 
   const handleComposeUp = () => {
@@ -124,11 +122,6 @@ const FileEditor: React.FC<FileEditorProps> = ({ section, filePath, fileName, on
               <input type="checkbox" checked={flagT} onChange={() => setFlagT(!flagT)} />
               <span>-t</span>
               <input type="text" value={tag} onChange={(e) => setTag(e.target.value)} placeholder="nome:tag" className="flag-input" />
-            </label>
-            <label className="flag-check">
-              <input type="checkbox" checked={flagF} onChange={() => setFlagF(!flagF)} />
-              <span>-f</span>
-              <input type="text" value={dockerfilePath} onChange={(e) => setDockerfilePath(e.target.value)} placeholder="caminho/Dockerfile" className="flag-input" />
             </label>
           </div>
           <button className="btn-primary" onClick={handleBuild}>
