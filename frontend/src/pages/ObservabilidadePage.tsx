@@ -4,7 +4,7 @@ import DockerTable from '../components/Observabilidade/DockerTable';
 import StatsLiveCard from '../components/Observabilidade/StatsLiveCard';
 import ActionButtons from '../components/Observabilidade/ActionButtons';
 import LoadingSpinner from '../components/Shared/LoadingSpinner';
-import { useSocket } from '../hooks/useSocket';
+import { useSocketContext } from '../context/SocketContext';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { useModal } from '../hooks/useModal';
 import InspectModal from '../components/Shared/InspectModal';
@@ -25,7 +25,7 @@ interface CardState {
 }
 
 const ObservabilidadePage: React.FC = () => {
-  const { stats, subscribeStats, unsubscribeStats, connected } = useSocket();
+  const { stats, subscribeStats, unsubscribeStats, connected } = useSocketContext();
   const modal = useModal();
   const [data, setData] = useState<CardState>({
     containers: [],

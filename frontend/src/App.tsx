@@ -7,8 +7,7 @@ import DockerFilePage from './pages/DockerFilePage';
 import ComposePage from './pages/ComposePage';
 import SwarmPage from './pages/SwarmPage';
 import ToastContainer from './components/Shared/ToastContainer';
-import { useSocket } from './hooks/useSocket';
-import { SocketProvider } from './context/SocketContext';
+import { SocketProvider, useSocketContext } from './context/SocketContext';
 import './styles/globals.css';
 import './styles/animations.css';
 import './App.css';
@@ -25,14 +24,14 @@ const PageWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 };
 
 const AppContent: React.FC = () => {
-  const socket = useSocket();
+  const socketCtx = useSocketContext();
 
   useEffect(() => {
     // Update ConnectionStatus in Sidebar via socket connection state
     // The ConnectionStatus component inside Sidebar uses a context or prop
     // We'll use a simple approach: store connection in window
-    (window as any).__dockerobs_socket = socket;
-  }, [socket]);
+    (window as any).__dockerobs_socket = socketCtx;
+  }, [socketCtx]);
 
   return (
     <div id="app-layout">
