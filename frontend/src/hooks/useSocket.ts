@@ -46,6 +46,7 @@ export function useSocket() {
         }
         return data;
       });
+      if (data.done) setTimeout(() => setBuildOutput(null), 3000);
     });
 
     socket.on('compose:output', (data: { line: string; done: boolean; exit_code?: number }) => {
@@ -55,6 +56,7 @@ export function useSocket() {
         }
         return data;
       });
+      if (data.done) setTimeout(() => setComposeOutput(null), 3000);
     });
 
     socket.on('deploy:output', (data: { line: string; done: boolean; exit_code?: number }) => {
@@ -64,6 +66,7 @@ export function useSocket() {
         }
         return data;
       });
+      if (data.done) setTimeout(() => setDeployOutput(null), 3000);
     });
 
     return () => {
