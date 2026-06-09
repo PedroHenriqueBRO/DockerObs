@@ -40,15 +40,30 @@ export function useSocket() {
     });
 
     socket.on('build:output', (data: { line: string; done: boolean; exit_code?: number }) => {
-      setBuildOutput(data);
+      setBuildOutput((prev) => {
+        if (prev && !prev.done) {
+          return { line: prev.line + '\n' + data.line, done: data.done, exit_code: data.exit_code };
+        }
+        return data;
+      });
     });
 
     socket.on('compose:output', (data: { line: string; done: boolean; exit_code?: number }) => {
-      setComposeOutput(data);
+      setComposeOutput((prev) => {
+        if (prev && !prev.done) {
+          return { line: prev.line + '\n' + data.line, done: data.done, exit_code: data.exit_code };
+        }
+        return data;
+      });
     });
 
     socket.on('deploy:output', (data: { line: string; done: boolean; exit_code?: number }) => {
-      setDeployOutput(data);
+      setDeployOutput((prev) => {
+        if (prev && !prev.done) {
+          return { line: prev.line + '\n' + data.line, done: data.done, exit_code: data.exit_code };
+        }
+        return data;
+      });
     });
 
     return () => {
