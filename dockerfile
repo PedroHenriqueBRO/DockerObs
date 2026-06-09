@@ -7,14 +7,14 @@ RUN apt-get update && apt-get install -y ca-certificates curl
 RUN install -m 0755 -d /etc/apt/keyrings && curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc && chmod a+r /etc/apt/keyrings/docker.asc
 RUN echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu focal stable" > /etc/apt/sources.list.d/docker.list
 
-# 2. Instala o Motor do Docker e o Node.js 20 + Python + Git
+# 2. Instala o Motor do Docker e o Node.js 22 + Python + Git
 RUN apt-get update && apt-get install -y \
     docker-ce \
     docker-ce-cli \
     containerd.io \
     docker-buildx-plugin \
     docker-compose-plugin \
-    && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && apt-get install -y git python3-venv python3-pip nodejs \
     && npm install -g npm@latest \
     && rm -rf /var/lib/apt/lists/*
