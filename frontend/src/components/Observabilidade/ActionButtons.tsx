@@ -24,49 +24,51 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({
   const isRunning = s.startsWith('running') || s.startsWith('up');
   const isStopped = s.startsWith('exited') || s.startsWith('created') || s.startsWith('remove');
 
+  const btnBase = 'inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-all duration-150';
+
   return (
-    <span className="actions-cell flex items-center gap-1.5">
+    <div className="flex items-center gap-1.5">
       {isRunning && onStop && (
         <button
-          className="btn-action stop"
+          className={`${btnBase} bg-amber-500/10 text-amber-400 hover:bg-amber-500/20`}
           onClick={() => onStop(name)}
           title="Parar"
         >
-          <Square size={10} />
+          <Square size={11} />
           <span>Stop</span>
         </button>
       )}
       {isStopped && onStart && (
         <button
-          className="btn-action start"
+          className={`${btnBase} bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20`}
           onClick={() => onStart(name)}
           title="Iniciar"
         >
-          <Play size={10} />
+          <Play size={11} />
           <span>Start</span>
         </button>
       )}
       {(itemType !== 'container' || isStopped) && onRemove && (
         <button
-          className="btn-action remove"
+          className={`${btnBase} bg-red-500/10 text-red-400 hover:bg-red-500/20`}
           onClick={() => onRemove(itemType, name)}
           title="Remover"
         >
-          <Trash2 size={10} />
+          <Trash2 size={11} />
           <span>Remove</span>
         </button>
       )}
       {onInspect && (
         <button
-          className="btn-action inspect"
+          className={`${btnBase} bg-blue-500/10 text-blue-400 hover:bg-blue-500/20`}
           onClick={() => onInspect(itemType, name)}
           title="Inspecionar"
         >
-          <Eye size={10} />
+          <Eye size={11} />
           <span>Inspect</span>
         </button>
       )}
-    </span>
+    </div>
   );
 };
 
