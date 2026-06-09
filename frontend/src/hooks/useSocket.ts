@@ -10,6 +10,7 @@ export function useSocket() {
   const [composeOutput, setComposeOutput] = useState<{ line: string; done: boolean; exit_code?: number } | null>(null);
   const [deployOutput, setDeployOutput] = useState<{ line: string; done: boolean; exit_code?: number } | null>(null);
   const statsSubscribed = useRef(false);
+  const shouldSubscribe = useRef(false);
 
   useEffect(() => {
     const socket = io({
@@ -21,7 +22,13 @@ export function useSocket() {
 
     socketRef.current = socket;
 
-    socket.on('connect', () => setConnected(true));
+    socket.on('connect', () => {
+      setConnected(true);
+      if (shouldSubscribe.current && !statsSubscribed.current) {
+        socket.emit('stats:subscribe');
+        statsSubscribed.current = true;
+      }
+    });
     socket.on('disconnect', () => {
       setConnected(false);
       statsSubscribed.current = false;
@@ -50,6 +57,7 @@ export function useSocket() {
   }, []);
 
   const subscribeStats = () => {
+    shouldSubscribe.current = true;
     if (socketRef.current?.connected && !statsSubscribed.current) {
       socketRef.current.emit('stats:subscribe');
       statsSubscribed.current = true;
@@ -57,6 +65,7 @@ export function useSocket() {
   };
 
   const unsubscribeStats = () => {
+    shouldSubscribe.current = false;
     if (socketRef.current?.connected && statsSubscribed.current) {
       socketRef.current.emit('stats:unsubscribe');
       statsSubscribed.current = false;
