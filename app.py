@@ -5,6 +5,7 @@ Auditoria: Pedro Reis · github.com/PedroHenriqueBRO
 """
 
 import json
+import logging
 import os
 import subprocess
 import threading
@@ -20,6 +21,10 @@ from flask_socketio import SocketIO, emit
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'dockerobs-secret'
 socketio = SocketIO(app, cors_allowed_origins='*', async_mode='eventlet')
+
+# ── Logging ──────────────────────────────────────────────────────────────
+logging.basicConfig(level=logging.INFO, format='🐳 %(asctime)s %(levelname)s: %(message)s', datefmt='%H:%M:%S')
+log = logging.getLogger(__name__)
 
 # ── Frontend dist path (React build) ────────────────────────────────────
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -112,24 +117,44 @@ def docker_run_streaming(cmd_list, socketio_event, room=None):
 
 # ── Docker Stats Thread ─────────────────────────────────────────────────
 stats_clients = set()
+_stats_idle_logged = 0.0
 
 def stats_worker():
+    log.info('stats_worker iniciada — polling docker stats a cada 2s')
     while True:
-        if stats_clients:
-            result = docker_run(
-                ['docker', 'stats', '--no-stream', '--format', '{{json .}}']
-            )
-            if result['ok'] and result['output']:
-                containers = []
-                for line in result['output'].split('\n'):
-                    line = line.strip()
-                    if line:
-                        try:
-                            containers.append(json.loads(line))
-                        except json.JSONDecodeError:
-                            pass
-                for sid in list(stats_clients):
-                    socketio.emit('stats:update', containers, to=sid)
+        try:
+            if stats_clients:
+                result = docker_run(
+                    ['docker', 'stats', '--no-stream', '--format', '{{json .}}']
+                )
+                if result['ok'] and result['output']:
+                    containers = []
+                    for line in result['output'].split('\n'):
+                        line = line.strip()
+                        if line:
+                            try:
+                                containers.append(json.loads(line))
+                            except json.JSONDecodeError:
+                                log.warning('stats: linha ignorada (JSON inválido): %s', line[:80])
+                    log.info('stats: %d containers, %d clientes', len(containers), len(stats_clients))
+                    for sid in list(stats_clients):
+                        socketio.emit('stats:update', containers, to=sid)
+                elif result['ok'] and not result['output']:
+                    # Comando ok, mas nenhum container rodando — emite vazio p/ frontend saber
+                    log.info('stats: sem output (nenhum container rodando?)')
+                    for sid in list(stats_clients):
+                        socketio.emit('stats:update', [], to=sid)
+                else:
+                    log.error('stats: comando falhou — %s', result.get('error', 'erro desconhecido'))
+            else:
+                # Nenhum cliente inscrito — só logar a cada ~30s
+                global _stats_idle_logged
+                now = time.time()
+                if now - _stats_idle_logged > 30:
+                    _stats_idle_logged = now
+                    log.debug('stats: aguardando clientes...')
+        except Exception as e:
+            log.exception('stats_worker: erro inesperado — %s', e)
         eventlet.sleep(2)
 
 threading.Thread(target=stats_worker, daemon=True).start()
