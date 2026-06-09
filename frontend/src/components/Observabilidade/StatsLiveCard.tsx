@@ -6,9 +6,22 @@ import { truncate } from '../../utils/formatters';
 
 interface StatsLiveCardProps {
   stats: DockerStats[] | null;
+  loading?: boolean;
 }
 
-const StatsLiveCard: React.FC<StatsLiveCardProps> = ({ stats }) => {
+const StatsLiveCard: React.FC<StatsLiveCardProps> = ({ stats, loading = false }) => {
+  if (loading) {
+    return (
+      <div className="muted" style={{ padding: '20px 0', textAlign: 'center' }}>
+        <Activity
+          size={24}
+          style={{ opacity: 0.3, marginBottom: 8, animation: 'spin 1.5s linear infinite' }}
+        />
+        <div>Aguardando dados de stats...</div>
+      </div>
+    );
+  }
+
   if (!stats || stats.length === 0) {
     return (
       <div className="muted" style={{ padding: '20px 0', textAlign: 'center' }}>

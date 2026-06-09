@@ -79,3 +79,8 @@
 .animate-slide-in-right {
   animation: slideInRight 0.3s ease-out;
 }
+
+/* ── Spin utility (for loading icons) ───────────── */
+.spin {
+  animation: spin 1.5s linear infinite;
+}

@@ -25,7 +25,7 @@ interface CardState {
 }
 
 const ObservabilidadePage: React.FC = () => {
-  const { stats, subscribeStats, unsubscribeStats } = useSocket();
+  const { stats, subscribeStats, unsubscribeStats, connected } = useSocket();
   const modal = useModal();
   const [data, setData] = useState<CardState>({
     containers: [],
@@ -41,6 +41,7 @@ const ObservabilidadePage: React.FC = () => {
   };
 
   const fetchAll = useCallback(async () => {
+    setLoading('all', true);
     const [ps, psAll, imgs, vols, nets] = await Promise.all([
       apiGet('/api/docker/ps'),
       apiGet('/api/docker/ps-all'),
@@ -64,9 +65,15 @@ const ObservabilidadePage: React.FC = () => {
       volumes: parse(vols),
       networks: parse(nets),
     }));
+    setLoading('all', false);
   }, []);
 
   useAutoRefresh(fetchAll, AUTO_REFRESH_INTERVAL, true);
+
+  // Buscar dados imediatamente na carga da página
+  useEffect(() => {
+    fetchAll();
+  }, [fetchAll]);
 
   useEffect(() => {
     subscribeStats();
@@ -122,6 +129,9 @@ const ObservabilidadePage: React.FC = () => {
   return (
     <div className="page animate-fade-in">
       <h2 className="page-title gradient-text">Observabilidade Geral</h2>
+      {data.loading['all'] && data.containers.length === 0 ? (
+        <LoadingSpinner />
+      ) : (
       <div className="cards-grid">
         <DockerCard title="docker ps" onRefresh={fetchAll}>
           <DockerTable
@@ -187,9 +197,10 @@ const ObservabilidadePage: React.FC = () => {
         </DockerCard>
 
         <DockerCard title="docker container stats" isLive>
-          <StatsLiveCard stats={stats} />
+          <StatsLiveCard stats={stats} loading={!connected} />
         </DockerCard>
       </div>
+      )}
 
       <InspectModal
         isOpen={modal.isOpen}

@@ -5,6 +5,8 @@ import FileEditor from '../components/DockerFile/FileEditor';
 import DockerTable from '../components/Observabilidade/DockerTable';
 import DockerCard from '../components/Observabilidade/DockerCard';
 import { apiGet, apiPost } from '../services/api';
+import { useAutoRefresh } from '../hooks/useAutoRefresh';
+import { AUTO_REFRESH_INTERVAL } from '../utils/constants';
 import { truncate } from '../utils/formatters';
 import { showError, showSuccess } from '../components/Shared/ToastContainer';
 import type { SwarmService, SwarmTask } from '../types/docker';
@@ -19,14 +21,19 @@ const SwarmPage: React.FC = () => {
   const [stackName, setStackName] = useState('');
   const [stackServices, setStackServices] = useState<SwarmService[] | null>(null);
   const [initResult, setInitResult] = useState('');
+  const [loadingServices, setLoadingServices] = useState(false);
 
   const fetchServices = useCallback(async () => {
+    setLoadingServices(true);
     const data = await apiGet('/api/docker/services');
     if (data.ok && data.output) {
       const lines = data.output.split('\n').filter(Boolean);
       const svcs = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
       setServices(svcs);
+    } else {
+      setServices([]);
     }
+    setLoadingServices(false);
   }, []);
 
   const fetchServicePs = useCallback(async () => {
@@ -52,6 +59,9 @@ const SwarmPage: React.FC = () => {
 
   useEffect(() => { fetchServices(); }, [fetchServices]);
   useEffect(() => { fetchServicePs(); }, [fetchServicePs]);
+
+  // Auto-refresh services a cada 10s
+  useAutoRefresh(fetchServices, AUTO_REFRESH_INTERVAL, true);
 
   const handleSwarmInit = async () => {
     setInitResult('Inicializando swarm...');
@@ -94,9 +104,9 @@ const SwarmPage: React.FC = () => {
               <Radio size={14} />
               <span>Swarm Init</span>
             </button>
-            <button className="btn-secondary" onClick={fetchServices}>
-              <RefreshCw size={14} />
-              <span>Service LS</span>
+            <button className="btn-secondary" onClick={fetchServices} disabled={loadingServices}>
+              <RefreshCw size={14} className={loadingServices ? 'spin' : ''} />
+              <span>{loadingServices ? 'Buscando...' : 'Service LS'}</span>
             </button>
           </div>
           {initResult && <pre className="swarm-init-result">{initResult}</pre>}
