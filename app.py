@@ -12,6 +12,7 @@ import subprocess
 import threading
 import time
 import glob as glob_mod
+import shlex
 
 import eventlet
 eventlet.monkey_patch()
@@ -189,6 +190,39 @@ log_workers: dict[str, threading.Thread] = {}
 log_processes: dict[str, subprocess.Popen] = {}  # rastrear processos para kill
 _log_lock = threading.Lock()
 
+# ── Docker Exec Session ─────────────────────────────────────────────────
+exec_sessions: dict[str, dict] = {}  # sid -> {container, process, shell}
+_exec_lock = threading.Lock()
+
+
+def exec_worker(sid: str, container: str, shell: str):
+    """Mantém sessão docker exec -i aberta, lê stdout e emite via Socket.IO."""
+    log.info('exec_worker iniciada para %s via %s', container, shell)
+    process = None
+    try:
+        process = subprocess.Popen(
+            ['docker', 'exec', '-i', container, shell],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, text=True, bufsize=1
+        )
+        with _exec_lock:
+            if sid in exec_sessions:
+                exec_sessions[sid]['process'] = process
+
+        for line in iter(process.stdout.readline, ''):
+            socketio.emit('exec:output', {
+                'line': line.rstrip(), 'done': False,
+            }, to=sid)
+        process.stdout.close()
+        process.wait()
+    except Exception as e:
+        log.error('exec_worker(%s): erro — %s', container, e)
+        socketio.emit('exec:output', {'line': f'Error: {e}', 'done': True}, to=sid)
+    finally:
+        with _exec_lock:
+            exec_sessions.pop(sid, None)
+        socketio.emit('exec:output', {'line': '', 'done': True}, to=sid)
+
 def logs_worker(container_name: str):
     """Executa docker logs --tail 100 -f e emite linhas para subscribers do container."""
     log.info('logs_worker iniciada para container: %s', container_name)
@@ -252,6 +286,12 @@ def api_config():
 @app.route('/api/docker/ps')
 def docker_ps():
     result = docker_run(['docker', 'ps', '--format', '{{json .}}'])
+    return jsonify(result)
+
+
+@app.route('/api/docker/ps-running')
+def docker_ps_running():
+    result = docker_run(['docker', 'ps', '--filter', 'status=running', '--format', '{{json .}}'])
     return jsonify(result)
 
 
@@ -463,123 +503,66 @@ def files_create():
         return jsonify({'ok': False, 'error': str(e)})
 
 
-# ── Docker Compose Socket.IO Events ─────────────────────────────────────
+# ── Docker Exec Socket.IO Events ─────────────────────────────────────
 
-@socketio.on('compose:up')
-def handle_compose_up(data):
-    file = data.get('file', '')
-    flags = data.get('flags', {})
-    base = get_base_dir('compose')
-    target = safe_path(base, file)
-    if not target or not os.path.isfile(target):
-        emit('compose:output', {'line': '❌ Compose file not found', 'done': True, 'exit_code': 1})
+@socketio.on('exec:start')
+def handle_exec_start(data):
+    """Inicia sessão bash/sh interativa em um container."""
+    container = data.get('container', '')
+    shell = data.get('shell', 'bash')
+    if not container:
+        emit('exec:output', {'line': '❌ Container name required', 'done': True})
         return
-
-    cmd = ['docker', 'compose', '-f', target, 'up']
-    if flags.get('d'):
-        cmd.append('-d')
-    if flags.get('build'):
-        cmd.append('--build')
-    if flags.get('force_recreate'):
-        cmd.append('--force-recreate')
-
-    thread = threading.Thread(
-        target=docker_run_streaming,
-        args=(cmd, 'compose:output', request.sid),
-        daemon=True
-    )
+    with _exec_lock:
+        if request.sid in exec_sessions:
+            old = exec_sessions[request.sid].get('process')
+            if old:
+                try:
+                    old.kill()
+                except Exception:
+                    pass
+        exec_sessions[request.sid] = {'container': container, 'process': None, 'shell': shell}
+    thread = threading.Thread(target=exec_worker, args=(request.sid, container, shell), daemon=True)
     thread.start()
 
 
-@socketio.on('compose:down')
-def handle_compose_down(data):
-    file = data.get('file', '')
-    base = get_base_dir('compose')
-    target = safe_path(base, file)
-    if not target or not os.path.isfile(target):
-        emit('compose:output', {'line': '❌ Compose file not found', 'done': True, 'exit_code': 1})
-        return
+@socketio.on('exec:input')
+def handle_exec_input(data):
+    """Envia input para a sessão interativa."""
+    text = data.get('text', '')
+    with _exec_lock:
+        session = exec_sessions.get(request.sid)
+        if session and session.get('process'):
+            try:
+                session['process'].stdin.write(text + '\n')
+                session['process'].stdin.flush()
+            except Exception:
+                pass
 
-    cmd = ['docker', 'compose', '-f', target, 'down']
+
+@socketio.on('exec:stop')
+def handle_exec_stop():
+    """Mata a sessão interativa atual."""
+    with _exec_lock:
+        session = exec_sessions.pop(request.sid, None)
+        if session and session.get('process'):
+            try:
+                session['process'].kill()
+            except Exception:
+                pass
+
+
+@socketio.on('exec:command')
+def handle_exec_command(data):
+    """Executa um comando único dentro do container e retorna output."""
+    container = data.get('container', '')
+    command = data.get('command', '')
+    if not container or not command:
+        emit('exec:output', {'line': '❌ Container and command required', 'done': True})
+        return
     thread = threading.Thread(
         target=docker_run_streaming,
-        args=(cmd, 'compose:output', request.sid),
-        daemon=True
-    )
-    thread.start()
-
-
-# ── Docker Swarm API ────────────────────────────────────────────────────
-
-@app.route('/api/docker/swarm-init', methods=['POST'])
-def swarm_init():
-    result = docker_run(['docker', 'swarm', 'init'])
-    return jsonify(result)
-
-
-@app.route('/api/docker/services')
-def docker_services():
-    result = docker_run(['docker', 'service', 'ls', '--format', '{{json .}}'])
-    return jsonify(result)
-
-
-@app.route('/api/docker/service-ps')
-def docker_service_ps():
-    service = request.args.get('service', '')
-    result = docker_run(['docker', 'service', 'ps', service, '--format', '{{json .}}'])
-    return jsonify(result)
-
-
-@app.route('/api/docker/stack-services')
-def docker_stack_services():
-    name = request.args.get('name', '')
-    result = docker_run(['docker', 'stack', 'services', name, '--format', '{{json .}}'])
-    return jsonify(result)
-
-
-# ── Swarm Deploy Socket.IO Event ────────────────────────────────────────
-
-@socketio.on('deploy:start')
-def handle_deploy(data):
-    file = data.get('file', '')
-    stack_name = data.get('stack_name', '')
-    base = get_base_dir('swarm')
-    target = safe_path(base, file)
-    if not target or not os.path.isfile(target):
-        emit('deploy:output', {'line': '❌ Swarm file not found', 'done': True, 'exit_code': 1})
-        return
-
-    cmd = ['docker', 'stack', 'deploy', '-c', target, stack_name]
-    thread = threading.Thread(
-        target=docker_run_streaming,
-        args=(cmd, 'deploy:output', request.sid),
-        daemon=True
-    )
-    thread.start()
-
-
-# ── Build Socket.IO Event ───────────────────────────────────────────────
-
-@socketio.on('build:start')
-def handle_build(data):
-    workdir = data.get('workdir', '')
-    tag = data.get('tag', '')
-    section = data.get('section', 'dockerfile')
-    base = get_base_dir(section)
-
-    build_dir = safe_path(base, workdir) if workdir else base
-    if not build_dir:
-        emit('build:output', {'line': '❌ Path outside allowed directory', 'done': True, 'exit_code': 1})
-        return
-
-    cmd = ['docker', 'build']
-    if tag:
-        cmd.extend(['-t', tag])
-    cmd.append(build_dir)
-
-    thread = threading.Thread(
-        target=docker_run_streaming,
-        args=(cmd, 'build:output', request.sid),
+        args=(['docker', 'exec', container] + shlex.split(command), 'exec:output', request.sid),
         daemon=True
     )
     thread.start()
@@ -610,8 +593,6 @@ def stats_unsubscribe():
     stats_clients.discard(request.sid)
 
 
-# ── HTOP ────────────────────────────────────────────────────────────────
-
 @socketio.on('htop:subscribe')
 def htop_subscribe():
     htop_clients.add(request.sid)
@@ -634,7 +615,6 @@ def logs_subscribe(data):
             log_subscribers[container] = set()
         log_subscribers[container].add(request.sid)
 
-        # Sempre reinicia o worker para garantir --tail 100 fresco
         if container in log_processes and log_processes[container]:
             log.info('logs: matando worker anterior de %s para reiniciar com --tail 100', container)
             try:
@@ -668,6 +648,13 @@ def handle_disconnect():
             sids.discard(request.sid)
             if not sids:
                 del log_subscribers[container]
+    with _exec_lock:
+        session = exec_sessions.pop(request.sid, None)
+        if session and session.get('process'):
+            try:
+                session['process'].kill()
+            except Exception:
+                pass
 
 
 # ── Main ────────────────────────────────────────────────────────────────

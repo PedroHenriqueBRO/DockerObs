@@ -8,6 +8,7 @@ import DockerFilePage from './pages/DockerFilePage';
 import ComposePage from './pages/ComposePage';
 import SwarmPage from './pages/SwarmPage';
 import ContainerLogsPage from './pages/ContainerLogsPage';
+import DockerExecPage from './pages/DockerExecPage';
 import ToastContainer from './components/Shared/ToastContainer';
 import { SocketProvider, useSocketContext } from './context/SocketContext';
 
@@ -26,7 +27,11 @@ const AppContent: React.FC = () => {
   const socketCtx = useSocketContext();
 
   useEffect(() => {
-    (window as any).__dockerobs_socket = socketCtx;
+    (window as any).__dockerobs_socket = {
+      ...socketCtx,
+      execLines: socketCtx.execLines,
+      execDoneRef: socketCtx.execDoneRef,
+    };
   }, [socketCtx]);
 
   return (
@@ -73,6 +78,14 @@ const AppContent: React.FC = () => {
               element={
                 <PageWrapper>
                   <ContainerLogsPage />
+                </PageWrapper>
+              }
+            />
+            <Route
+              path="/docker-exec"
+              element={
+                <PageWrapper>
+                  <DockerExecPage />
                 </PageWrapper>
               }
             />

@@ -14,6 +14,7 @@ RUN apt-get update && apt-get install -y \
     containerd.io \
     docker-buildx-plugin \
     docker-compose-plugin \
+    htop \
     && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && apt-get install -y git python3-venv python3-pip nodejs \
     && npm install -g npm@latest \

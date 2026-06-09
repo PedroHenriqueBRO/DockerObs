@@ -9,6 +9,8 @@ export function useSocket() {
   const [stats, setStats] = useState<DockerStats[] | null>(null);
   const [htopOutput, setHtopOutput] = useState<string>('');
   const [logsLines, setLogsLines] = useState<string[]>([]);
+  const [execLines, setExecLines] = useState<string[]>([]);
+  const execDoneRef = useRef(false);
   const [buildOutput, setBuildOutput] = useState<{ line: string; done: boolean; exit_code?: number } | null>(null);
   const [composeOutput, setComposeOutput] = useState<{ line: string; done: boolean; exit_code?: number } | null>(null);
   const [deployOutput, setDeployOutput] = useState<{ line: string; done: boolean; exit_code?: number } | null>(null);
@@ -57,6 +59,17 @@ export function useSocket() {
         const next = [...prev, data.line];
         return next.length > 100 ? next.slice(-100) : next;
       });
+    });
+
+    socket.on('exec:output', (data: { line: string; done: boolean }) => {
+      if (data.done) {
+        execDoneRef.current = true;
+      } else {
+        setExecLines((prev) => {
+          const next = [...prev, data.line];
+          return next.length > 500 ? next.slice(-500) : next;
+        });
+      }
     });
 
     socket.on('build:output', (data: { line: string; done: boolean; exit_code?: number }) => {
@@ -155,6 +168,27 @@ export function useSocket() {
     }
   }, []);
 
+  const execStart = useCallback((container: string, shell: string = 'bash') => {
+    setExecLines([]);
+    execDoneRef.current = false;
+    socketRef.current?.emit('exec:start', { container, shell });
+  }, []);
+
+  const execInput = useCallback((text: string) => {
+    socketRef.current?.emit('exec:input', { text });
+  }, []);
+
+  const execStop = useCallback(() => {
+    execDoneRef.current = true;
+    socketRef.current?.emit('exec:stop');
+  }, []);
+
+  const execCommand = useCallback((container: string, command: string) => {
+    setExecLines([]);
+    execDoneRef.current = false;
+    socketRef.current?.emit('exec:command', { container, command });
+  }, []);
+
   const emitBuild = (data: { section: string; workdir: string; tag: string }) => {
     setBuildOutput(null);
     useDockerStore.getState().setBuildOutput(null);
@@ -184,6 +218,8 @@ export function useSocket() {
     stats,
     htopOutput,
     logsLines,
+    execLines,
+    execDoneRef,
     buildOutput,
     composeOutput,
     deployOutput,
@@ -193,6 +229,10 @@ export function useSocket() {
     unsubscribeHtop,
     subscribeLogs,
     unsubscribeLogs,
+    execStart,
+    execInput,
+    execStop,
+    execCommand,
     emitBuild,
     emitComposeUp,
     emitComposeDown,

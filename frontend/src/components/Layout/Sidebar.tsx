@@ -6,12 +6,14 @@ import {
   Layers,
   Server,
   ScrollText,
+  TerminalSquare,
 } from 'lucide-react';
 import { DockerIcon } from '../Icons/DockerIcons';
 
 const navItems = [
   { path: '/observabilidade', label: 'Observabilidade Geral', icon: Activity },
   { path: '/container-logs', label: 'Container Logs', icon: ScrollText },
+  { path: '/docker-exec', label: 'Docker Exec', icon: TerminalSquare },
   { path: '/dockerfile', label: 'DockerFile', icon: FileCode2 },
   { path: '/compose', label: 'DockerCompose', icon: Layers },
   { path: '/swarm', label: 'DockerSwarm', icon: Server },
