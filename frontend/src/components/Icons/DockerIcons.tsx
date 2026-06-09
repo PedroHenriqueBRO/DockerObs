@@ -9,23 +9,50 @@ export const DockerIcon: React.FC<IconProps> = ({ size = 44, className }) => (
   <svg
     width={size}
     height={size}
-    viewBox="0 0 44 44"
+    viewBox="0 0 48 48"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
     className={className}
     style={{ filter: 'drop-shadow(0 0 12px rgba(147,51,234,0.3))' }}
   >
     <defs>
-      <linearGradient id="logoGrad" x1="0" y1="0" x2="44" y2="44">
+      <linearGradient id="whaleGrad" x1="0" y1="0" x2="48" y2="48">
         <stop offset="0%" stopColor="#c084fc" />
         <stop offset="50%" stopColor="#a855f7" />
         <stop offset="100%" stopColor="#7e22ce" />
       </linearGradient>
     </defs>
-    <path d="M22 4L28 12H16L22 4Z" fill="url(#logoGrad)" />
-    <rect x="14" y="12" width="16" height="8" rx="2" fill="url(#logoGrad)" />
-    <rect x="16" y="20" width="12" height="14" rx="2" fill="url(#logoGrad)" />
-    <circle cx="22" cy="27" r="3" fill="#050508" />
+    {/* Corpo da baleia */}
+    <path
+      d="M8 30c0-6 4-12 10-14l2-8h6l2 8c6 2 10 8 10 14v4H8v-4z"
+      fill="url(#whaleGrad)"
+    />
+    {/* Cauda */}
+    <path
+      d="M38 28l8-6-2 8-6-2z"
+      fill="url(#whaleGrad)"
+    />
+    {/* Olho */}
+    <circle cx="14" cy="26" r="2" fill="#050508" />
+    {/* Barbatana */}
+    <path
+      d="M18 32c2 4 6 6 10 6"
+      stroke="url(#whaleGrad)"
+      strokeWidth="2"
+      strokeLinecap="round"
+      fill="none"
+    />
+    {/* Conteineres no dorso */}
+    <rect x="18" y="12" width="6" height="5" rx="1" fill="#050508" opacity="0.6" />
+    <rect x="18" y="12" width="6" height="1" rx="0.5" fill="url(#whaleGrad)" />
+    <rect x="14" y="14" width="4" height="4" rx="1" fill="#050508" opacity="0.6" />
+    <rect x="14" y="14" width="4" height="1" rx="0.5" fill="url(#whaleGrad)" />
+    <rect x="24" y="13" width="5" height="5" rx="1" fill="#050508" opacity="0.6" />
+    <rect x="24" y="13" width="5" height="1" rx="0.5" fill="url(#whaleGrad)" />
+    {/* Bolhas d'agua */}
+    <circle cx="32" cy="24" r="1" fill="url(#whaleGrad)" opacity="0.4" />
+    <circle cx="35" cy="22" r="0.7" fill="url(#whaleGrad)" opacity="0.3" />
+    <circle cx="34" cy="26" r="0.5" fill="url(#whaleGrad)" opacity="0.2" />
   </svg>
 );
 
