@@ -22,6 +22,9 @@ Tabela com ID, NAME, MODE, REPLICAS, IMAGE, PORTS.
 **docker service ps**
 Mostra tasks de **todos** os serviços listados pelo service ls. Colunas: SERVIÇO, TASK ID, IMAGE, DESIRED, CURRENT, NODE.
 
+**docker node ls**
+Mostra os nodes do cluster Swarm. Colunas: ID, HOSTNAME, STATUS, AVAILABILITY, MANAGER STATUS.
+
 **docker stack services**
 - Campo de texto para nome do stack
 - Botão 🔍 Buscar
