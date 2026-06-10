@@ -1,39 +1,41 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ContainerExecList from '../components/DockerExec/ContainerExecList';
 import ExecTerminal from '../components/DockerExec/ExecTerminal';
+import XtermTerminal from '../components/DockerExec/XtermTerminal';
 import { useSocketContext } from '../context/SocketContext';
 import './DockerExecPage.css';
 
 const DockerExecPage: React.FC = () => {
-  const { execLines, execDoneRef, execStart, execInput, execStop, execCommand } = useSocketContext();
+  const {
+    execLines, execRawData, execDoneRef,
+    execStart, execInput, execStop, execCommand,
+  } = useSocketContext();
   const [activeContainer, setActiveContainer] = useState<string | null>(null);
   const [execMode, setExecMode] = useState<'bash' | 'command' | null>(null);
   const [isDone, setIsDone] = useState(false);
   const [lines, setLines] = useState<string[]>([]);
 
-  // Monitorar execLines e execDoneRef
+  // Monitorar estado de execução
   useEffect(() => {
     setLines(execLines);
     setIsDone(execDoneRef.current);
-  }, [execLines, execDoneRef]);
+  }, [execLines, execRawData, execDoneRef]);
 
-  // Fallback bash → sh
+  // Fallback bash → sh (quando raw data finaliza com erro)
   useEffect(() => {
-    if (execMode === 'bash' && isDone && lines.length > 0) {
-      const lastLine = lines[lines.length - 1];
+    if (execMode === 'bash' && isDone && execRawData?.data) {
+      const lastData = execRawData.data;
       if (
-        lastLine?.includes('not found') ||
-        lastLine?.includes('executable file not found') ||
-        lastLine?.includes('No such file')
+        lastData.includes('not found') ||
+        lastData.includes('executable file not found') ||
+        lastData.includes('No such file')
       ) {
-        // Tenta sh como fallback
-        setActiveContainer(activeContainer);
         setLines([]);
         setIsDone(false);
         execStart(activeContainer!, 'sh');
       }
     }
-  }, [isDone, lines, execMode, activeContainer, execStart]);
+  }, [isDone, execRawData, execMode, activeContainer, execStart]);
 
   const handleClose = useCallback(() => {
     if (execMode === 'bash') {
@@ -86,17 +88,28 @@ const DockerExecPage: React.FC = () => {
           />
         </div>
 
-        {/* Right Panel — Terminal Output */}
+        {/* Right Panel */}
         <div className="docker-exec-panel-right rounded-xl overflow-hidden border border-whale-800/60 bg-whale-900/40">
-          <ExecTerminal
-            lines={lines}
-            containerName={activeContainer}
-            isDone={isDone}
-            onInput={handleInput}
-            onClose={handleClose}
-            onStop={execStop}
-            execMode={execMode}
-          />
+          {execMode === 'command' ? (
+            <ExecTerminal
+              lines={lines}
+              containerName={activeContainer}
+              isDone={isDone}
+              onInput={handleInput}
+              onClose={handleClose}
+              onStop={execStop}
+              execMode={execMode}
+            />
+          ) : (
+            <XtermTerminal
+              containerName={activeContainer}
+              isDone={isDone}
+              execRawData={execRawData}
+              onInput={handleInput}
+              onClose={handleClose}
+              onStop={execStop}
+            />
+          )}
         </div>
       </div>
     </div>

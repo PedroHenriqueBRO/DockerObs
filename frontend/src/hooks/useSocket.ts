@@ -3,6 +3,11 @@ import { io, Socket } from 'socket.io-client';
 import type { DockerStats } from '../types/docker';
 import { useDockerStore } from '../store/useDockerStore';
 
+export interface ExecRawData {
+  data: string;
+  done: boolean;
+}
+
 export function useSocket() {
   const socketRef = useRef<Socket | null>(null);
   const [connected, setConnected] = useState(false);
@@ -10,6 +15,7 @@ export function useSocket() {
   const [htopOutput, setHtopOutput] = useState<string>('');
   const [logsLines, setLogsLines] = useState<string[]>([]);
   const [execLines, setExecLines] = useState<string[]>([]);
+  const [execRawData, setExecRawData] = useState<ExecRawData | null>(null);
   const execDoneRef = useRef(false);
   const [buildOutput, setBuildOutput] = useState<{ line: string; done: boolean; exit_code?: number } | null>(null);
   const [composeOutput, setComposeOutput] = useState<{ line: string; done: boolean; exit_code?: number } | null>(null);
@@ -61,12 +67,20 @@ export function useSocket() {
       });
     });
 
-    socket.on('exec:output', (data: { line: string; done: boolean }) => {
+    socket.on('exec:output', (data: { data?: string; line?: string; done: boolean }) => {
       if (data.done) {
         execDoneRef.current = true;
-      } else {
+        setExecRawData({ data: '', done: true });
+        return;
+      }
+
+      if (data.data !== undefined) {
+        // Modo raw (xterm.js) — chunk do PTY
+        setExecRawData({ data: data.data, done: false });
+      } else if (data.line !== undefined) {
+        // Modo linha (command mode legado)
         setExecLines((prev) => {
-          const next = [...prev, data.line];
+          const next = [...prev, data.line!];
           return next.length > 500 ? next.slice(-500) : next;
         });
       }
@@ -170,6 +184,7 @@ export function useSocket() {
 
   const execStart = useCallback((container: string, shell: string = 'bash') => {
     setExecLines([]);
+    setExecRawData(null);
     execDoneRef.current = false;
     socketRef.current?.emit('exec:start', { container, shell });
   }, []);
@@ -180,11 +195,13 @@ export function useSocket() {
 
   const execStop = useCallback(() => {
     execDoneRef.current = true;
+    setExecRawData(null);
     socketRef.current?.emit('exec:stop');
   }, []);
 
   const execCommand = useCallback((container: string, command: string) => {
     setExecLines([]);
+    setExecRawData(null);
     execDoneRef.current = false;
     socketRef.current?.emit('exec:command', { container, command });
   }, []);
@@ -219,6 +236,7 @@ export function useSocket() {
     htopOutput,
     logsLines,
     execLines,
+    execRawData,
     execDoneRef,
     buildOutput,
     composeOutput,

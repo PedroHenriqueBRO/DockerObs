@@ -30,6 +30,7 @@ const AppContent: React.FC = () => {
     (window as any).__dockerobs_socket = {
       ...socketCtx,
       execLines: socketCtx.execLines,
+      execRawData: socketCtx.execRawData,
       execDoneRef: socketCtx.execDoneRef,
     };
   }, [socketCtx]);

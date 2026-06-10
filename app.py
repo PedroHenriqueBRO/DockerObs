@@ -219,10 +219,9 @@ def exec_worker(sid: str, container: str, shell: str):
                 exec_sessions[sid]['process'] = process
                 exec_sessions[sid]['master_fd'] = master_fd
 
-        # Leitura não-bloqueante do PTY
+        # Leitura não-bloqueante do PTY — emite chunks raw para xterm.js
         def reader():
             nonlocal master_fd
-            buf = ''
             try:
                 while True:
                     r, _, _ = select_mod.select([master_fd], [], [], 0.3)
@@ -230,40 +229,29 @@ def exec_worker(sid: str, container: str, shell: str):
                         data = os_mod.read(master_fd, 4096)
                         if not data:
                             break
-                        buf += data.decode('utf-8', errors='replace')
-                        # Emite linhas completas
-                        while '\n' in buf:
-                            line, buf = buf.split('\n', 1)
-                            clean = line.rstrip('\r')
-                            if clean:
-                                socketio.emit('exec:output', {
-                                    'line': clean, 'done': False,
-                                }, to=sid)
+                        raw = data.decode('utf-8', errors='replace')
+                        if raw:
+                            socketio.emit('exec:output', {
+                                'data': raw, 'done': False,
+                            }, to=sid)
                     else:
                         if process is not None and process.poll() is not None:
                             break
             except (OSError, ValueError, TypeError):
                 pass
             finally:
-                # Emite resto do buffer
-                if buf.strip():
-                    clean = buf.rstrip('\r\n')
-                    if clean:
-                        socketio.emit('exec:output', {
-                            'line': clean, 'done': False,
-                        }, to=sid)
                 try:
                     os_mod.close(master_fd)
                 except (OSError, TypeError):
                     pass
-                socketio.emit('exec:output', {'line': '', 'done': True}, to=sid)
+                socketio.emit('exec:output', {'data': '', 'done': True}, to=sid)
 
         reader_thread = threading.Thread(target=reader, daemon=True)
         reader_thread.start()
         reader_thread.join()
     except Exception as e:
         log.error('exec_worker(%s): erro — %s', container, e)
-        socketio.emit('exec:output', {'line': f'Error: {e}', 'done': True}, to=sid)
+        socketio.emit('exec:output', {'data': f'Error: {e}\r\n', 'done': True}, to=sid)
     finally:
         with _exec_lock:
             exec_sessions.pop(sid, None)
@@ -561,7 +549,7 @@ def handle_exec_start(data):
     container = data.get('container', '')
     shell = data.get('shell', 'bash')
     if not container:
-        emit('exec:output', {'line': '❌ Container name required', 'done': True})
+        emit('exec:output', {'data': '❌ Container name required\r\n', 'done': True})
         return
     with _exec_lock:
         if request.sid in exec_sessions:
@@ -613,7 +601,7 @@ def handle_exec_command(data):
     container = data.get('container', '')
     command = data.get('command', '')
     if not container or not command:
-        emit('exec:output', {'line': '❌ Container and command required', 'done': True})
+        emit('exec:output', {'data': '❌ Container and command required\r\n', 'done': True})
         return
     thread = threading.Thread(
         target=docker_run_streaming,
