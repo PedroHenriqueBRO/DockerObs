@@ -68,6 +68,15 @@ export interface SwarmTask {
   Error?: string;
 }
 
+export interface SwarmNode {
+  ID?: string;
+  Hostname?: string;
+  Status?: string;
+  Availability?: string;
+  ManagerStatus?: string;
+  EngineVersion?: string;
+}
+
 export interface FileEntry {
   name: string;
   is_dir: boolean;
