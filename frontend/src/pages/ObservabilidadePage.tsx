@@ -9,6 +9,7 @@ import { useSocketContext } from '../context/SocketContext';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { useModal } from '../hooks/useModal';
 import InspectModal from '../components/Shared/InspectModal';
+import ConfirmModal from '../components/Shared/ConfirmModal';
 import { apiGet, apiPost } from '../services/api';
 import { truncate, statusClass } from '../utils/formatters';
 import { AUTO_REFRESH_INTERVAL } from '../utils/constants';
@@ -28,6 +29,8 @@ interface CardState {
 const ObservabilidadePage: React.FC = () => {
   const { stats, subscribeStats, unsubscribeStats, connected } = useSocketContext();
   const modal = useModal();
+  const [removeTarget, setRemoveTarget] = useState<{ type: string; name: string } | null>(null);
+  const [removeLoading, setRemoveLoading] = useState(false);
   const [data, setData] = useState<CardState>({
     containers: [],
     containersAll: [],
@@ -94,8 +97,16 @@ const ObservabilidadePage: React.FC = () => {
   };
 
   const handleRemove = async (type: string, name: string) => {
-    if (!confirm(`Remover ${type} "${name}"?`)) return;
+    setRemoveTarget({ type, name });
+  };
+
+  const handleRemoveConfirm = async () => {
+    if (!removeTarget) return;
+    setRemoveLoading(true);
+    const { type, name } = removeTarget;
     const res = await apiPost('/api/docker/remove', { type, name });
+    setRemoveTarget(null);
+    setRemoveLoading(false);
     if (res.ok) { showSuccess(`${type} "${name}" removido`); fetchAll(); }
     else { showError(`Erro ao remover: ${res.error}`); }
   };
@@ -214,6 +225,22 @@ const ObservabilidadePage: React.FC = () => {
         title={modal.title}
         jsonContent={modal.jsonContent}
         onClose={modal.close}
+      />
+
+      <ConfirmModal
+        isOpen={removeTarget !== null}
+        title={removeTarget ? `Remover ${removeTarget.type}` : ''}
+        message={
+          removeTarget
+            ? `Tem certeza que deseja remover ${removeTarget.type === 'image' ? 'a imagem' : `o ${removeTarget.type}`} "${removeTarget.name}"? Esta ação é irreversível.`
+            : ''
+        }
+        confirmLabel="Sim, remover"
+        cancelLabel="Cancelar"
+        danger
+        loading={removeLoading}
+        onConfirm={handleRemoveConfirm}
+        onCancel={() => { setRemoveTarget(null); setRemoveLoading(false); }}
       />
     </div>
   );
