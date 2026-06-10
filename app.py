@@ -457,6 +457,36 @@ def docker_service_update_image():
     return jsonify(result)
 
 
+@app.route('/api/docker/services')
+def docker_services():
+    result = docker_run(['docker', 'service', 'ls', '--format', '{{json .}}'])
+    return jsonify(result)
+
+
+@app.route('/api/docker/service-ps')
+def docker_service_ps():
+    service = request.args.get('service', '')
+    if not service:
+        return jsonify({'ok': False, 'error': 'service name is required'})
+    result = docker_run(['docker', 'service', 'ps', '--format', '{{json .}}', service])
+    return jsonify(result)
+
+
+@app.route('/api/docker/swarm-init', methods=['POST'])
+def docker_swarm_init():
+    result = docker_run(['docker', 'swarm', 'init'])
+    return jsonify(result)
+
+
+@app.route('/api/docker/stack-services')
+def docker_stack_services():
+    name = request.args.get('name', '')
+    if not name:
+        return jsonify({'ok': False, 'error': 'stack name is required'})
+    result = docker_run(['docker', 'stack', 'services', name, '--format', '{{json .}}'])
+    return jsonify(result)
+
+
 @app.route('/api/files/remove', methods=['POST'])
 def files_remove():
     data = request.get_json(force=True)
