@@ -25,7 +25,9 @@ Tabela com ID, NAME, MODE, REPLICAS, IMAGE, PORTS.
 Mostra tasks de **todos** os serviços listados pelo service ls. Colunas: SERVIÇO, TASK ID, IMAGE, DESIRED, CURRENT, NODE.
 
 **docker node ls**
-Mostra os nodes do cluster Swarm. Colunas: ID, HOSTNAME, STATUS, AVAILABILITY, MANAGER STATUS.
+Mostra os nodes do cluster Swarm. Colunas: ID, HOSTNAME, STATUS, AVAILABILITY, MANAGER STATUS, AÇÕES.
+- Botão **Promote**: converte worker em manager (aparece para nodes sem ManagerStatus)
+- Botão **Demote**: converte manager reachable em worker (aparece para nodes com Reachable)
 
 **docker stack services**
 - Campo de texto para nome do stack
