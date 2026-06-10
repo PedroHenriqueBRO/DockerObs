@@ -11,6 +11,7 @@ import { truncate } from '../utils/formatters';
 import { showError, showSuccess } from '../components/Shared/ToastContainer';
 import { useModal } from '../hooks/useModal';
 import InspectModal from '../components/Shared/InspectModal';
+import ServiceActionModal from '../components/Shared/ServiceActionModal';
 import type { SwarmService, SwarmTask, SwarmNode } from '../types/docker';
 import './SwarmPage.css';
 
@@ -38,6 +39,7 @@ const SwarmPage: React.FC = () => {
   const [loadingServices, setLoadingServices] = useState(false);
   const [nodes, setNodes] = useState<SwarmNode[]>([]);
   const [loadingNodes, setLoadingNodes] = useState(false);
+  const [selectedService, setSelectedService] = useState<string | null>(null);
   const tokenModal = useModal();
 
   const fetchServices = useCallback(async () => {
@@ -115,6 +117,28 @@ const SwarmPage: React.FC = () => {
     }
     setTasks(allTasks);
   }, [services]);
+
+  const handleServiceScale = useCallback(async (service: string, replicas: string) => {
+    const data = await apiPost('/api/docker/service-scale', { service, replicas });
+    if (data.ok) {
+      showSuccess(`Service "${service}" escalado para ${replicas} réplicas`);
+      fetchServices();
+      fetchServicePs();
+    } else {
+      showError(data.error || `Erro ao escalar service ${service}`);
+    }
+  }, [fetchServices, fetchServicePs]);
+
+  const handleServiceUpdateImage = useCallback(async (service: string, image: string) => {
+    const data = await apiPost('/api/docker/service-update-image', { service, image });
+    if (data.ok) {
+      showSuccess(`Imagem do service "${service}" atualizada para ${image}`);
+      fetchServices();
+      fetchServicePs();
+    } else {
+      showError(data.error || `Erro ao atualizar imagem do service ${service}`);
+    }
+  }, [fetchServices, fetchServicePs]);
 
   useEffect(() => { fetchServices(); }, [fetchServices]);
   useEffect(() => { fetchServicePs(); }, [fetchServicePs]);
@@ -231,7 +255,13 @@ const SwarmPage: React.FC = () => {
               headers={['ID', 'NAME', 'MODE', 'REPLICAS', 'IMAGE', 'PORTS']}
               rows={services.map((s) => [
                 truncate(s.ID || '-', 14),
-                s.Name || '-',
+                <button
+                  key={s.Name}
+                  className="service-name-link"
+                  onClick={() => setSelectedService(s.Name || '')}
+                >
+                  {s.Name || '-'}
+                </button>,
                 s.Mode || '-',
                 s.Replicas || '-',
                 s.Image || '-',
@@ -320,6 +350,14 @@ const SwarmPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <ServiceActionModal
+        isOpen={selectedService !== null}
+        serviceName={selectedService || ''}
+        onClose={() => setSelectedService(null)}
+        onScale={handleServiceScale}
+        onUpdateImage={handleServiceUpdateImage}
+      />
 
       <InspectModal
         isOpen={tokenModal.isOpen}
