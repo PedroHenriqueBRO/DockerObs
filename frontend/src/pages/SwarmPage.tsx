@@ -14,6 +14,18 @@ import InspectModal from '../components/Shared/InspectModal';
 import type { SwarmService, SwarmTask, SwarmNode } from '../types/docker';
 import './SwarmPage.css';
 
+function formatManagerStatus(ms: unknown): string {
+  if (!ms) return '-';
+  if (typeof ms === 'string') return ms;
+  if (typeof ms === 'object') {
+    const obj = ms as { Leader?: boolean; Reachability?: string };
+    if (obj.Leader) return 'Leader';
+    if (obj.Reachability) return obj.Reachability;
+    return 'Manager';
+  }
+  return String(ms);
+}
+
 const SwarmPage: React.FC = () => {
   const [pwd, setPwd] = useState('');
   const [currentFile, setCurrentFile] = useState<{ path: string; name: string } | null>(null);
@@ -62,6 +74,26 @@ const SwarmPage: React.FC = () => {
       showError(data.error || `Erro ao obter token ${role}`);
     }
   }, []);
+
+  const handleNodePromote = useCallback(async (hostname: string) => {
+    const data = await apiPost('/api/docker/swarm-node-promote-demote', { action: 'promote', hostname });
+    if (data.ok) {
+      showSuccess(`Node "${hostname}" promovido a manager`);
+      fetchNodes();
+    } else {
+      showError(data.error || `Erro ao promover node ${hostname}`);
+    }
+  }, [fetchNodes]);
+
+  const handleNodeDemote = useCallback(async (hostname: string) => {
+    const data = await apiPost('/api/docker/swarm-node-promote-demote', { action: 'demote', hostname });
+    if (data.ok) {
+      showSuccess(`Node "${hostname}" demovido a worker`);
+      fetchNodes();
+    } else {
+      showError(data.error || `Erro ao demover node ${hostname}`);
+    }
+  }, [fetchNodes]);
 
   const fetchServicePs = useCallback(async () => {
     if (services.length === 0) { setTasks([]); return; }
@@ -149,14 +181,47 @@ const SwarmPage: React.FC = () => {
           <h4 className="swarm-subtitle">docker node ls</h4>
           <DockerCard title="docker node ls">
             <DockerTable
-              headers={['ID', 'HOSTNAME', 'STATUS', 'AVAILABILITY', 'MANAGER STATUS']}
+              headers={['ID', 'HOSTNAME', 'STATUS', 'AVAILABILITY', 'MANAGER STATUS', 'AÇÕES']}
               rows={nodes.map((n) => [
                 truncate(n.ID || '-', 14),
                 n.Hostname || '-',
                 n.Status || '-',
                 n.Availability || '-',
-                n.ManagerStatus || '-',
+                formatManagerStatus(n.ManagerStatus),
               ])}
+              actions={[
+                (_row: React.ReactNode[], idx: number) => {
+                  const node = nodes[idx];
+                  if (!node) return null;
+                  const hostname = node.Hostname || '';
+                  if (!hostname) return null;
+                  const ms = node.ManagerStatus;
+                  const isLeader = ms && typeof ms === 'object' && (ms as { Leader?: boolean }).Leader === true;
+                  if (isLeader) return null;
+                  const isReachable = ms && typeof ms === 'object' && (ms as { Reachability?: string }).Reachability === 'reachable';
+
+                  if (isReachable) {
+                    return (
+                      <button
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-all duration-150 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
+                        onClick={() => handleNodeDemote(hostname)}
+                        title="Demover de manager para worker"
+                      >
+                        <span>Demote</span>
+                      </button>
+                    );
+                  }
+                  return (
+                    <button
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-all duration-150 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
+                      onClick={() => handleNodePromote(hostname)}
+                      title="Promover de worker para manager"
+                    >
+                      <span>Promote</span>
+                    </button>
+                  );
+                },
+              ]}
             />
           </DockerCard>
 
