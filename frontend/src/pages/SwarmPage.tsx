@@ -205,7 +205,7 @@ const SwarmPage: React.FC = () => {
           <h4 className="swarm-subtitle">docker node ls</h4>
           <DockerCard title="docker node ls">
             <DockerTable
-              headers={['ID', 'HOSTNAME', 'STATUS', 'AVAILABILITY', 'MANAGER STATUS', 'AÇÕES']}
+              headers={['ID', 'HOSTNAME', 'STATUS', 'AVAILABILITY', 'MANAGER STATUS']}
               rows={nodes.map((n) => [
                 truncate(n.ID || '-', 14),
                 n.Hostname || '-',
@@ -220,9 +220,9 @@ const SwarmPage: React.FC = () => {
                   const hostname = node.Hostname || '';
                   if (!hostname) return null;
                   const ms = node.ManagerStatus;
-                  const isLeader = ms && typeof ms === 'object' && (ms as { Leader?: boolean }).Leader === true;
-                  if (isLeader) return null;
-                  const isReachable = ms && typeof ms === 'object' && (ms as { Reachability?: string }).Reachability === 'reachable';
+                  const msLabel = formatManagerStatus(ms).toLowerCase();
+                  if (msLabel === 'leader') return null;
+                  const isReachable = msLabel === 'reachable';
 
                   if (isReachable) {
                     return (
