@@ -566,13 +566,14 @@ def handle_exec_start(data):
 
 @socketio.on('exec:input')
 def handle_exec_input(data):
-    """Envia input para a sessão interativa via PTY."""
+    """Envia keystrokes para a sessão interativa via PTY."""
     text = data.get('text', '')
     with _exec_lock:
         session = exec_sessions.get(request.sid)
         if session and session.get('master_fd'):
             try:
-                os.write(session['master_fd'], (text + '\n').encode())
+                # xterm.js já envia \r no Enter — não adicionar \n extra
+                os.write(session['master_fd'], text.encode())
             except Exception:
                 pass
 
