@@ -15,6 +15,8 @@ Três sub-áreas organizadas verticalmente:
 **Botões:**
 - 🔄 **Swarm Init** — Inicializa o swarm (`docker swarm init`). Mostra resultado ou erro.
 - 🔄 **Service LS** — Atualiza lista de serviços
+- 🔑 **Worker Token** — Exibe o comando `docker swarm join-token worker` para adicionar nodes como worker
+- 🔑 **Manager Token** — Exibe o comando `docker swarm join-token manager` para adicionar nodes como manager
 
 **docker service ls**
 Tabela com ID, NAME, MODE, REPLICAS, IMAGE, PORTS.
