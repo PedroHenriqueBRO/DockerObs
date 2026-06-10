@@ -435,6 +435,28 @@ def docker_swarm_node_promote_demote():
     return jsonify(result)
 
 
+@app.route('/api/docker/service-scale', methods=['POST'])
+def docker_service_scale():
+    data = request.get_json(force=True)
+    service = data.get('service', '')
+    replicas = data.get('replicas', '')
+    if not service or not replicas:
+        return jsonify({'ok': False, 'error': 'service and replicas are required'})
+    result = docker_run(['docker', 'service', 'scale', f'{service}={replicas}'])
+    return jsonify(result)
+
+
+@app.route('/api/docker/service-update-image', methods=['POST'])
+def docker_service_update_image():
+    data = request.get_json(force=True)
+    service = data.get('service', '')
+    image = data.get('image', '')
+    if not service or not image:
+        return jsonify({'ok': False, 'error': 'service and image are required'})
+    result = docker_run(['docker', 'service', 'update', '--image', image, service])
+    return jsonify(result)
+
+
 @app.route('/api/files/remove', methods=['POST'])
 def files_remove():
     data = request.get_json(force=True)
