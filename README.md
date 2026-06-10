@@ -3,8 +3,8 @@
   <img alt="DockerObs" src="https://img.shields.io/badge/status-active-1d4ed8?style=for-the-badge&logo=docker&logoColor=white">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.0-9333ea?style=for-the-badge">
-  <img alt="v2.0" src="https://img.shields.io/badge/version-v2.0-2563eb?style=for-the-badge">
+  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.1-9333ea?style=for-the-badge">
+  <img alt="v2.1" src="https://img.shields.io/badge/version-v2.1-2563eb?style=for-the-badge">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/license-MIT-7e22ce?style=for-the-badge">
@@ -41,7 +41,19 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 
 ---
 
-## O Que Mudou — v1.0 → v2.0
+## O Que Mudou — v1.0 → v2.1
+
+### v2.1 (10/06/2026) — Swarm Actions + Service Actions
+
+| Aspecto | v2.0 | v2.1 |
+|---------|------|------|
+| **Node ls** | Tabela somente leitura | **Promote/Demote** — botões por linha com ManagerStatus inteligente |
+| **Worker/Manager Token** | ❌ — Não existia | ✅ — Botões que mostram `join-token` em modal |
+| **Service LS** | Tabela somente leitura | **Nome clicável** → modal com scale + update-image |
+| **Service scale** | ❌ | `docker service scale <service>=<N>` via toggle+input |
+| **Service update-image** | ❌ | `docker service update --image <img> <service>` via toggle+input |
+| **Modal Service** | ❌ | Novo `ServiceActionModal` com toggle slider, inputs, confirm |
+| **Versão** | v2.0 | **v2.1** |
 
 ### v2.0 (09/06/2026) — Terminal xterm.js
 
@@ -135,7 +147,10 @@ Migração de HTML vanilla para React 18 + TypeScript + Vite.
 ### 🌐 Gerenciamento Swarm
 
 - **Swarm Init** com um clique
-- `docker service ls` e `docker service ps`
+- `docker node ls` com **Promote/Demote** por botão na linha
+- **Worker Token** e **Manager Token** — modal com comando `join-token`
+- `docker service ls` com **nome clicável** → modal de ações (scale + update-image)
+- `docker service ps` com tasks de todos os serviços
 - **Stack deploy** com `-c` e nome do stack
 - Busca de `docker stack services`
 - Navegador e editor de arquivos Swarm

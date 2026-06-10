@@ -118,7 +118,7 @@ As seguintes pastas são criadas automaticamente:
 | **Observabilidade Geral** | docker ps, container ls -a, image ls, volume ls, network ls, stats em tempo real, start/stop/remove/inspect |
 | **DockerFile** | Navegador de arquivos, editor com auto-save, build com flags -t e -f, log streaming via Socket.IO |
 | **DockerCompose** | Navegador de compose, editor, up/down com flags (-d, --build, --force-recreate) |
-| **DockerSwarm** | Navegador swarm, swarm init, node ls, service ls/ps, stack deploy, stack services |
+| **DockerSwarm** | Navegador swarm, swarm init, node ls (promote/demote), join-token (worker/manager), service ls (scale/update-image), service ps, stack deploy, stack services |
 
 ## Stack Tecnológica
 

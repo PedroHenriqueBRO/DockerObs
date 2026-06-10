@@ -19,7 +19,10 @@ Três sub-áreas organizadas verticalmente:
 - 🔑 **Manager Token** — Exibe o comando `docker swarm join-token manager` para adicionar nodes como manager
 
 **docker service ls**
-Tabela com ID, NAME, MODE, REPLICAS, IMAGE, PORTS.
+Tabela com ID, NAME (clicável), MODE, REPLICAS, IMAGE, PORTS.
+- **Clique no nome** → modal com duas ações:
+  - **Escalar réplicas**: toggle + input numérico → `docker service scale <service>=<N>`
+  - **Atualizar imagem**: toggle + input texto → `docker service update --image <imagem> <service>`
 
 **docker service ps**
 Mostra tasks de **todos** os serviços listados pelo service ls. Colunas: SERVIÇO, TASK ID, IMAGE, DESIRED, CURRENT, NODE.
