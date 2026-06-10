@@ -407,6 +407,12 @@ def docker_inspect():
     return jsonify(result)
 
 
+@app.route('/api/docker/swarm-nodes')
+def docker_swarm_nodes():
+    result = docker_run(['docker', 'node', 'ls', '--format', '{{json .}}'])
+    return jsonify(result)
+
+
 @app.route('/api/files/remove', methods=['POST'])
 def files_remove():
     data = request.get_json(force=True)
