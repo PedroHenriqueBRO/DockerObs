@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 DockerObs — Docker Monitoring & Management Web App
-Auditoria: Pedro Reis · github.com/PedroHenriqueBRO
+Autoria: Pedro Reis · github.com/PedroHenriqueBRO
 """
 from __future__ import annotations
 
@@ -801,5 +801,5 @@ def handle_disconnect():
 if __name__ == '__main__':
     print('🐳 DockerObs starting on http://0.0.0.0:5050')
     print(f'   Root path: {CONFIG.get("root_path", DEFAULT_ROOT)}')
-    print(f'   Auditoria: Pedro Reis · github.com/PedroHenriqueBRO')
+    print(f'   Autoria: Pedro Reis · github.com/PedroHenriqueBRO')
     socketio.run(app, host='0.0.0.0', port=5050, debug=True)

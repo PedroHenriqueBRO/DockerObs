@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    DockerObs — File Browser, Editor, Build, Compose, Swarm
-   Auditoria: Pedro Reis · github.com/PedroHenriqueBRO
+   Autoria: Pedro Reis · github.com/PedroHenriqueBRO
    ═══════════════════════════════════════════════════════════════════════ */
 
 // ── State ──────────────────────────────────────────────────────────────

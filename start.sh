@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ────────────────────────────────────────────────────────────────────────────
 # DockerObs — Start Script (local dev & Docker container)
-# Auditoria: Pedro Reis · github.com/PedroHenriqueBRO
+# Autoria: Pedro Reis · github.com/PedroHenriqueBRO
 # Uso: ./start.sh
 # ────────────────────────────────────────────────────────────────────────────
 
@@ -10,7 +10,7 @@ set -e
 cd "$(dirname "$0")"
 
 echo "🐳 DockerObs — Iniciando..."
-echo "   Auditoria: Pedro Reis · github.com/PedroHenriqueBRO"
+echo "   Autoria: Pedro Reis · github.com/PedroHenriqueBRO"
 echo ""
 
 # ── 1. Ambiente virtual (apenas se não existir) ──────────────────────────

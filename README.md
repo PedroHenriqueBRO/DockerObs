@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <b>Auditoria:</b> <a href="https://github.com/PedroHenriqueBRO">Pedro Reis</a>
+  <b>Autoria:</b> <a href="https://github.com/PedroHenriqueBRO">Pedro Reis</a>
 </p>
 
 ---

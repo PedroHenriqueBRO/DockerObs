@@ -1,6 +1,6 @@
 # 🐳 DockerObs — Docker Monitoring & Management Web App
 
-**Auditoria: Pedro Reis · [github.com/PedroHenriqueBRO](https://github.com/PedroHenriqueBRO)**
+**Autoria: Pedro Reis · [github.com/PedroHenriqueBRO](https://github.com/PedroHenriqueBRO)**
 
 ---
 
@@ -131,6 +131,6 @@ As seguintes pastas são criadas automaticamente:
 | **Docker** | Docker Engine API via CLI (`docker ps`, `docker build`, etc.) |
 | **Build** | Vite (prod: ~82 kB gzip, chunks otimizados) |
 
-## Auditoria
+## Autoria
 
-**Auditoria: Pedro Reis · [github.com/PedroHenriqueBRO](https://github.com/PedroHenriqueBRO)** · Versão v1.1
+**Autoria: Pedro Reis · [github.com/PedroHenriqueBRO](https://github.com/PedroHenriqueBRO)** · Versão v1.1

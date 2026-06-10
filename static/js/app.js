@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    DockerObs — App Controller (Routing, Modal, Toast, Helpers)
-   Auditoria: Pedro Reis · github.com/PedroHenriqueBRO
+   Autoria: Pedro Reis · github.com/PedroHenriqueBRO
    ═══════════════════════════════════════════════════════════════════════ */
 
 // ── Routing ────────────────────────────────────────────────────────────

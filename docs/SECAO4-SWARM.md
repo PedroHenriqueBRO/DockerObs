@@ -1,6 +1,6 @@
 # Seção 4 — DockerSwarm
 
-**Auditoria: Pedro Reis · [github.com/PedroHenriqueBRO](https://github.com/PedroHenriqueBRO)**
+**Autoria: Pedro Reis · [github.com/PedroHenriqueBRO](https://github.com/PedroHenriqueBRO)**
 
 ---
 

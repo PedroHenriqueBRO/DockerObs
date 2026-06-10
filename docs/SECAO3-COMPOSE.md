@@ -1,6 +1,6 @@
 # Seção 3 — DockerCompose
 
-**Auditoria: Pedro Reis · [github.com/PedroHenriqueBRO](https://github.com/PedroHenriqueBRO)**
+**Autoria: Pedro Reis · [github.com/PedroHenriqueBRO](https://github.com/PedroHenriqueBRO)**
 
 ---
 

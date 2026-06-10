@@ -1,6 +1,6 @@
 # Seção 1 — Observabilidade Geral
 
-**Auditoria: Pedro Reis · [github.com/PedroHenriqueBRO](https://github.com/PedroHenriqueBRO)**
+**Autoria: Pedro Reis · [github.com/PedroHenriqueBRO](https://github.com/PedroHenriqueBRO)**
 
 ---
 
