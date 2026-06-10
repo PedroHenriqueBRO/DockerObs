@@ -140,6 +140,18 @@ const SwarmPage: React.FC = () => {
     }
   }, [fetchServices, fetchServicePs]);
 
+  const handleServiceRemove = useCallback(async (service: string) => {
+    if (!confirm(`Remover service "${service}"?`)) return;
+    const data = await apiPost('/api/docker/service-remove', { service });
+    if (data.ok) {
+      showSuccess(`Service "${service}" removido`);
+      fetchServices();
+      fetchServicePs();
+    } else {
+      showError(data.error || `Erro ao remover service ${service}`);
+    }
+  }, [fetchServices, fetchServicePs]);
+
   useEffect(() => { fetchServices(); }, [fetchServices]);
   useEffect(() => { fetchServicePs(); }, [fetchServicePs]);
   useEffect(() => { fetchNodes(); }, [fetchNodes]);
@@ -267,6 +279,23 @@ const SwarmPage: React.FC = () => {
                 s.Image || '-',
                 s.Ports || '-',
               ])}
+              actions={[
+                (_row: React.ReactNode[], idx: number) => {
+                  const svc = services[idx];
+                  if (!svc) return null;
+                  const name = svc.Name || '';
+                  if (!name) return null;
+                  return (
+                    <button
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-all duration-150 bg-red-500/10 text-red-400 hover:bg-red-500/20"
+                      onClick={() => handleServiceRemove(name)}
+                      title="Remover service"
+                    >
+                      <span>Remove</span>
+                    </button>
+                  );
+                },
+              ]}
             />
           </DockerCard>
 

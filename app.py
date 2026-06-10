@@ -487,6 +487,16 @@ def docker_stack_services():
     return jsonify(result)
 
 
+@app.route('/api/docker/service-remove', methods=['POST'])
+def docker_service_remove():
+    data = request.get_json(force=True)
+    service = data.get('service', '')
+    if not service:
+        return jsonify({'ok': False, 'error': 'service name is required'})
+    result = docker_run(['docker', 'service', 'rm', service])
+    return jsonify(result)
+
+
 @app.route('/api/files/remove', methods=['POST'])
 def files_remove():
     data = request.get_json(force=True)
