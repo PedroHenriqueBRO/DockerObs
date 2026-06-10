@@ -161,15 +161,15 @@ const SwarmPage: React.FC = () => {
   useAutoRefresh(fetchNodes, AUTO_REFRESH_INTERVAL, true);
 
   const handleSwarmInit = async () => {
-    setInitResult('Inicializando swarm...');
     const data = await apiPost('/api/docker/swarm-init', {});
     if (data.ok) {
-      setInitResult(`✓ Swarm initialized:\n${data.output}`);
+      setInitResult('✓ Swarm initialized');
       showSuccess('Swarm inicializado');
     } else {
       setInitResult(`✗ ${data.error}`);
       showError(data.error || 'Erro desconhecido');
     }
+    setTimeout(() => setInitResult(''), 4000);
     fetchServices();
   };
 
@@ -212,7 +212,7 @@ const SwarmPage: React.FC = () => {
               <span>Manager Token</span>
             </button>
           </div>
-          {initResult && <pre className="swarm-init-result">{initResult}</pre>}
+          {initResult && <div className="swarm-init-toast">{initResult}</div>}
 
           <h4 className="swarm-subtitle">docker node ls</h4>
           <DockerCard title="docker node ls">
