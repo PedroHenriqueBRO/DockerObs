@@ -9,6 +9,8 @@ import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { AUTO_REFRESH_INTERVAL } from '../utils/constants';
 import { truncate } from '../utils/formatters';
 import { showError, showSuccess } from '../components/Shared/ToastContainer';
+import { useModal } from '../hooks/useModal';
+import InspectModal from '../components/Shared/InspectModal';
 import type { SwarmService, SwarmTask, SwarmNode } from '../types/docker';
 import './SwarmPage.css';
 
@@ -24,6 +26,7 @@ const SwarmPage: React.FC = () => {
   const [loadingServices, setLoadingServices] = useState(false);
   const [nodes, setNodes] = useState<SwarmNode[]>([]);
   const [loadingNodes, setLoadingNodes] = useState(false);
+  const tokenModal = useModal();
 
   const fetchServices = useCallback(async () => {
     setLoadingServices(true);
@@ -49,6 +52,15 @@ const SwarmPage: React.FC = () => {
       setNodes([]);
     }
     setLoadingNodes(false);
+  }, []);
+
+  const handleFetchToken = useCallback(async (role: 'worker' | 'manager') => {
+    const data = await apiGet(`/api/docker/swarm-token?role=${role}`);
+    if (data.ok && data.output) {
+      tokenModal.open(`Docker Swarm Join Token — ${role.charAt(0).toUpperCase() + role.slice(1)}`, data.output);
+    } else {
+      showError(data.error || `Erro ao obter token ${role}`);
+    }
   }, []);
 
   const fetchServicePs = useCallback(async () => {
@@ -124,6 +136,12 @@ const SwarmPage: React.FC = () => {
             <button className="btn-secondary" onClick={fetchServices} disabled={loadingServices}>
               <RefreshCw size={14} className={loadingServices ? 'spin' : ''} />
               <span>{loadingServices ? 'Buscando...' : 'Service LS'}</span>
+            </button>
+            <button className="btn-secondary" onClick={() => handleFetchToken('worker')}>
+              <span>Worker Token</span>
+            </button>
+            <button className="btn-secondary" onClick={() => handleFetchToken('manager')}>
+              <span>Manager Token</span>
             </button>
           </div>
           {initResult && <pre className="swarm-init-result">{initResult}</pre>}
@@ -237,6 +255,13 @@ const SwarmPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <InspectModal
+        isOpen={tokenModal.isOpen}
+        title={tokenModal.title}
+        jsonContent={tokenModal.jsonContent}
+        onClose={tokenModal.close}
+      />
     </div>
   );
 };
