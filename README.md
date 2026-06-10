@@ -3,8 +3,8 @@
   <img alt="DockerObs" src="https://img.shields.io/badge/status-active-1d4ed8?style=for-the-badge&logo=docker&logoColor=white">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.1-9333ea?style=for-the-badge">
-  <img alt="v2.1" src="https://img.shields.io/badge/version-v2.1-2563eb?style=for-the-badge">
+  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.2-9333ea?style=for-the-badge">
+  <img alt="v2.2" src="https://img.shields.io/badge/version-v2.2-2563eb?style=for-the-badge">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/license-MIT-7e22ce?style=for-the-badge">
@@ -41,7 +41,19 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 
 ---
 
-## O Que Mudou — v1.0 → v2.1
+## O Que Mudou — v1.0 → v2.2
+
+### v2.2 (10/06/2026) — Confirmação Visual + Bordas Visíveis
+
+| Aspecto | v2.1 | v2.2 |
+|---------|------|------|
+| **Swarm Init result** | Texto inline ✓ | **Ícone CheckCircle/XCircle** + fade-out animado 4s |
+| **Leave Swarm** | ❌ — Não existia | ✅ — Botão `Leave Swarm` com `LogOut` icon + **confirm modal** (alerta de perda de contexto) |
+| **Remove Observabilidade** | `confirm()` nativo do browser | **ConfirmModal** reutilizável com ícone ⚠️ e botão danger |
+| **Bordas FileBrowser/Editor** | `var(--border)` — alpha 0.12, quase invisível | `rgba(147,51,234,0.2)` — borda roxa visível |
+| **Bordas "no-file-selected"** | Dashed alpha 0.12 | Dashed alpha 0.25 |
+| **Footer** | v2.1 — sem Leave Swarm | **v2.2** — novo botão e 3 modais |
+| **Versão** | v2.1 | **v2.2** |
 
 ### v2.1 (10/06/2026) — Swarm Actions + Service Actions
 

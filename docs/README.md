@@ -133,4 +133,4 @@ As seguintes pastas são criadas automaticamente:
 
 ## Autoria
 
-**Autoria: Pedro Reis · [github.com/PedroHenriqueBRO](https://github.com/PedroHenriqueBRO)** · Versão v1.1
+**Autoria: Pedro Reis · [github.com/PedroHenriqueBRO](https://github.com/PedroHenriqueBRO)** · Versão v2.2
