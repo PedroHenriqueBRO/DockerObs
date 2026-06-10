@@ -478,6 +478,12 @@ def docker_swarm_init():
     return jsonify(result)
 
 
+@app.route('/api/docker/swarm-leave', methods=['POST'])
+def docker_swarm_leave():
+    result = docker_run(['docker', 'swarm', 'leave', '--force'])
+    return jsonify(result)
+
+
 @app.route('/api/docker/stack-services')
 def docker_stack_services():
     name = request.args.get('name', '')

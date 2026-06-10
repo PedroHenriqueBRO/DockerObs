@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { RefreshCw, Search, Radio, CheckCircle, XCircle } from 'lucide-react';
+import { RefreshCw, Search, Radio, CheckCircle, XCircle, LogOut } from 'lucide-react';
 import FileBrowser from '../components/DockerFile/FileBrowser';
 import FileEditor from '../components/DockerFile/FileEditor';
 import DockerTable from '../components/Observabilidade/DockerTable';
@@ -12,6 +12,7 @@ import { showError, showSuccess } from '../components/Shared/ToastContainer';
 import { useModal } from '../hooks/useModal';
 import InspectModal from '../components/Shared/InspectModal';
 import ServiceActionModal from '../components/Shared/ServiceActionModal';
+import ConfirmModal from '../components/Shared/ConfirmModal';
 import type { SwarmService, SwarmTask, SwarmNode } from '../types/docker';
 import './SwarmPage.css';
 
@@ -36,6 +37,8 @@ const SwarmPage: React.FC = () => {
   const [stackName, setStackName] = useState('');
   const [stackServices, setStackServices] = useState<SwarmService[] | null>(null);
   const [initResult, setInitResult] = useState<'success' | 'error' | ''>('');
+  const [leaveModalOpen, setLeaveModalOpen] = useState(false);
+  const [leaveLoading, setLeaveLoading] = useState(false);
   const [loadingServices, setLoadingServices] = useState(false);
   const [nodes, setNodes] = useState<SwarmNode[]>([]);
   const [loadingNodes, setLoadingNodes] = useState(false);
@@ -173,6 +176,22 @@ const SwarmPage: React.FC = () => {
     fetchServices();
   };
 
+  const handleLeaveSwarm = async () => {
+    setLeaveLoading(true);
+    const data = await apiPost('/api/docker/swarm-leave', {});
+    setLeaveModalOpen(false);
+    setLeaveLoading(false);
+    if (data.ok) {
+      setInitResult('success');
+      showSuccess('Swarm abandonado');
+    } else {
+      setInitResult('error');
+      showError(data.error || 'Erro ao abandonar swarm');
+    }
+    setTimeout(() => setInitResult(''), 4000);
+    fetchServices();
+  };
+
   const handleStackServices = async () => {
     if (!stackName.trim()) { showError('Digite o nome do stack'); return; }
     const data = await apiGet(`/api/docker/stack-services?name=${encodeURIComponent(stackName)}`);
@@ -200,6 +219,10 @@ const SwarmPage: React.FC = () => {
             <button className="btn-primary" onClick={handleSwarmInit}>
               <Radio size={14} />
               <span>Swarm Init</span>
+            </button>
+            <button className="btn-danger-outline" onClick={() => setLeaveModalOpen(true)}>
+              <LogOut size={14} />
+              <span>Leave Swarm</span>
             </button>
             <button className="btn-secondary" onClick={fetchServices} disabled={loadingServices}>
               <RefreshCw size={14} className={loadingServices ? 'spin' : ''} />
@@ -398,6 +421,18 @@ const SwarmPage: React.FC = () => {
         title={tokenModal.title}
         jsonContent={tokenModal.jsonContent}
         onClose={tokenModal.close}
+      />
+
+      <ConfirmModal
+        isOpen={leaveModalOpen}
+        title="Leave Swarm"
+        message="Tem certeza que deseja forçar a saída deste swarm? Esta ação pode causar perda de contexto dos services e interrupção dos serviços em execução. O nó atual será removido do swarm imediatamente."
+        confirmLabel="Sim, sair do swarm"
+        cancelLabel="Cancelar"
+        danger
+        loading={leaveLoading}
+        onConfirm={handleLeaveSwarm}
+        onCancel={() => setLeaveModalOpen(false)}
       />
     </div>
   );
