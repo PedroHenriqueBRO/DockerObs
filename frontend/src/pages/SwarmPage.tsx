@@ -9,7 +9,7 @@ import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { AUTO_REFRESH_INTERVAL } from '../utils/constants';
 import { truncate } from '../utils/formatters';
 import { showError, showSuccess } from '../components/Shared/ToastContainer';
-import type { SwarmService, SwarmTask } from '../types/docker';
+import type { SwarmService, SwarmTask, SwarmNode } from '../types/docker';
 import './SwarmPage.css';
 
 const SwarmPage: React.FC = () => {
@@ -22,6 +22,8 @@ const SwarmPage: React.FC = () => {
   const [stackServices, setStackServices] = useState<SwarmService[] | null>(null);
   const [initResult, setInitResult] = useState('');
   const [loadingServices, setLoadingServices] = useState(false);
+  const [nodes, setNodes] = useState<SwarmNode[]>([]);
+  const [loadingNodes, setLoadingNodes] = useState(false);
 
   const fetchServices = useCallback(async () => {
     setLoadingServices(true);
@@ -34,6 +36,19 @@ const SwarmPage: React.FC = () => {
       setServices([]);
     }
     setLoadingServices(false);
+  }, []);
+
+  const fetchNodes = useCallback(async () => {
+    setLoadingNodes(true);
+    const data = await apiGet('/api/docker/swarm-nodes');
+    if (data.ok && data.output) {
+      const lines = data.output.split('\n').filter(Boolean);
+      const nds = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+      setNodes(nds);
+    } else {
+      setNodes([]);
+    }
+    setLoadingNodes(false);
   }, []);
 
   const fetchServicePs = useCallback(async () => {
@@ -59,9 +74,11 @@ const SwarmPage: React.FC = () => {
 
   useEffect(() => { fetchServices(); }, [fetchServices]);
   useEffect(() => { fetchServicePs(); }, [fetchServicePs]);
+  useEffect(() => { fetchNodes(); }, [fetchNodes]);
 
   // Auto-refresh services a cada 10s
   useAutoRefresh(fetchServices, AUTO_REFRESH_INTERVAL, true);
+  useAutoRefresh(fetchNodes, AUTO_REFRESH_INTERVAL, true);
 
   const handleSwarmInit = async () => {
     setInitResult('Inicializando swarm...');
@@ -110,6 +127,20 @@ const SwarmPage: React.FC = () => {
             </button>
           </div>
           {initResult && <pre className="swarm-init-result">{initResult}</pre>}
+
+          <h4 className="swarm-subtitle">docker node ls</h4>
+          <DockerCard title="docker node ls">
+            <DockerTable
+              headers={['ID', 'HOSTNAME', 'STATUS', 'AVAILABILITY', 'MANAGER STATUS']}
+              rows={nodes.map((n) => [
+                truncate(n.ID || '-', 14),
+                n.Hostname || '-',
+                n.Status || '-',
+                n.Availability || '-',
+                n.ManagerStatus || '-',
+              ])}
+            />
+          </DockerCard>
 
           <h4 className="swarm-subtitle">docker service ls</h4>
           <DockerCard title="docker service ls">
