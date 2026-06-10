@@ -422,6 +422,19 @@ def docker_swarm_token():
     return jsonify(result)
 
 
+@app.route('/api/docker/swarm-node-promote-demote', methods=['POST'])
+def docker_swarm_node_promote_demote():
+    data = request.get_json(force=True)
+    action = data.get('action', '')
+    hostname = data.get('hostname', '')
+    if action not in ('promote', 'demote'):
+        return jsonify({'ok': False, 'error': 'action must be "promote" or "demote"'})
+    if not hostname:
+        return jsonify({'ok': False, 'error': 'hostname is required'})
+    result = docker_run(['docker', 'node', action, hostname])
+    return jsonify(result)
+
+
 @app.route('/api/files/remove', methods=['POST'])
 def files_remove():
     data = request.get_json(force=True)
