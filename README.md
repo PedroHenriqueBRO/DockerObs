@@ -3,8 +3,8 @@
   <img alt="DockerObs" src="https://img.shields.io/badge/status-active-1d4ed8?style=for-the-badge&logo=docker&logoColor=white">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v1.8.0-9333ea?style=for-the-badge">
-  <img alt="v1.8.0" src="https://img.shields.io/badge/version-v1.8.0-2563eb?style=for-the-badge">
+  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.0-9333ea?style=for-the-badge">
+  <img alt="v2.0" src="https://img.shields.io/badge/version-v2.0-2563eb?style=for-the-badge">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/license-MIT-7e22ce?style=for-the-badge">
@@ -17,7 +17,7 @@
 
 <p align="center">
   <strong>Monitoramento e Gerenciamento Docker</strong> direto do navegador —<br>
-  com React, TypeScript, tempo real, terminal interativo e tema roxo/escuro.
+  com React, TypeScript, terminal xterm.js em tempo real e tema roxo/escuro.
 </p>
 
 <p align="center">
@@ -34,83 +34,74 @@ Gerenciar containers Docker via terminal é prático para quem vive no shell, ma
 - **Editar e buildar Dockerfiles** sem sair do navegador
 - Gerenciar **Compose e Swarm stacks** com poucos cliques
 - Ver **stats ao vivo** dos containers sem digitar `docker stats --no-stream` toda hora
-- **Executar comandos interativos** dentro de containers com terminal bash real
+- **Executar comandos interativos** dentro de containers com terminal real (xterm.js)
 - Monitorar **processos do host** (htop) lado a lado com os containers
 
-O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, responsiva e prática que expõe as operações mais comuns do Docker sem abrir mão da potência da CLI — agora com terminal embutido.
+O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, responsiva e prática que expõe as operações mais comuns do Docker sem abrir mão da potência da CLI — agora com terminal embutido baseado em xterm.js.
 
 ---
 
-## O Que Mudou — v1.0 → v1.8
+## O Que Mudou — v1.0 → v2.0
 
-### v1.8 (09/06/2026) — DockerExec: Terminal Interativo
+### v2.0 (09/06/2026) — Terminal xterm.js
+
+| Aspecto | v1.8 | v2.0 |
+|---|---|---|
+| **Terminal** | Div de texto com strip ANSI manual | **xterm.js** — rendering ANSI nativo (cores, bold, cursor) |
+| **Input** | `<input>` field no final da div | `term.onData` → WebSocket → PTY (cada tecla em tempo real) |
+| **Keystrokes** | Só Enter enviava comando | **Toda tecla** (Tab, Ctrl+C, setas, Backspace) |
+| **Cursor** | `caret-emerald-400` CSS | **Cursor xterm** (barra verde piscante) |
+| **Scroll** | Div com `overflow-y` | **Viewport nativa** xterm.js com scrollbar personalizada |
+| **Resize** | Estático | **FitAddon + ResizeObserver** (automático) |
+| **Seleção** | Texto simples | **Seleção + colagem** nativa |
+| **Cores ANSI** | Strip (removidas) | **Preservadas** — `ls --color`, highlights, etc. |
+| **Protocolo** | `{line, done}` (split por `\n`) | `{data, done}` (chunks raw do PTY) |
+| **Dependências** | — | `@xterm/xterm` + `@xterm/addon-fit` |
+| **Bundle index** | ~187 kB (57.9 kB gzip) | **~525 kB** (144 kB gzip — inclui xterm.js) |
+| **Versão** | v1.8.0 | **v2.0** |
+
+### v1.8 (09/06/2026) — DockerExec: Terminal Interativo (PTY)
 
 | Aspecto | v1.7 | v1.8 |
 |---|---|---|
-| **DockerExec** | ❌ — Não existia | ✅ — Nova seção com terminal bash interativo |
-| **Execução bash** | ❌ | `docker exec -it` com **PTY real** (pseudo-terminal Linux) |
-| **Prompt** | ❌ | Prompt real do container (`root@id:/path#`) via TTY |
-| **Input** | ❌ | Input integrado na área de scroll do terminal |
-| **Comandos únicos** | ❌ | Botão de comando com caixa de texto inline |
-| **Fallback bash→sh** | ❌ | Automático se bash não estiver disponível |
-| **`clear`** | ❌ | Suporte local (limpa histórico sem enviar ao container) |
-| **`TERM`** | ❌ | `TERM=xterm-256color` configurado |
-| **Strip ANSI** | ❌ | OSC sequences (título de janela) + CSI removidos |
-| **Sidebar** | 5 itens | 6 itens (+ Docker Exec) |
-| **Footer** | v1.7 + 09/06/2026 | **v1.8.0** + 09/06/2026 |
+| **DockerExec** | ❌ — Não existia | ✅ — Nova seção na sidebar |
+| **Execução bash** | ❌ | `docker exec -it` com **PTY real Linux** (`pty.openpty()`) |
+| **Prompt** | ❌ | Prompt real do container via TTY |
+| **Fallback bash→sh** | ❌ | Automático |
+| **`TERM`** | ❌ | `TERM=xterm-256color` |
+| **Sidebar** | 5 itens | 6 itens |
 
 ### v1.7 (09/06/2026) — Container Logs Estáveis
 
 | Aspecto | v1.6 | v1.7 |
 |---|---|---|
-| **Container Logs** | Sem reinício de worker ao re-subscribir | Worker reiniciado para `--tail 100` fresco |
-| **Cap de linhas** | Ilimitado (memória crescia) | 100 linhas (FIFO) no frontend |
+| **Container Logs** | Worker não reiniciava | Worker reinicia com `--tail 100` fresco |
+| **Cap de linhas** | Ilimitado | 100 linhas FIFO |
 | **Título da aba** | Nome longo | Apenas "🐳 DockerObs" |
-| **Altura flex** | Layout quebrava com `<Routes>` | `max-height: 100%` nos painéis intermediários |
 
 ### v1.6 (09/06/2026) — Monitor HTOP
 
-| Aspecto | v1.5 | v1.6 |
-|---|---|---|
-| **HTOP monitor** | ❌ — Não existia | ✅ — `top -b -n 1` a cada 2s via WebSocket |
-| **Seção HTOP** | ❌ | Card na Observabilidade com output em tempo real |
-| **Comando** | — | `top -b -n 1` (compatível com containers sem htop) |
-| **Altura** | — | `max-height: 200px` com scroll, header fixo |
+Monitor `top -b -n 1` a cada 2s via WebSocket, com card na Observabilidade.
 
 ### v1.5 (09/06/2026) — Front-End Modernizado
 
-| Aspecto | v1.4 | v1.5 |
-|---|---|---|
-| **CSS** | Arquivo único (1215 linhas) | **Tailwind CSS** + design system centralizado |
-| **Estado global** | Local `useState` em cada página | **Zustand** → **Vanilla Store** (~~5 kB~~ → ~50 linhas) |
-| **Sidebar** | Links estáticos | Gradiente roxo, ícones Lucide, pulse no ativo |
-| **Footer** | Só link GitHub | GitHub + versão + data de build |
-| **Build Docker** | Mono-camada | **Multi-camada** com `.dockerignore`, cache otimizado |
-| **TypeScript** | `tsc -b` (falsos positivos no Docker) | **Só `vite build`** (sem typecheck separado) |
-| **Node.js** | Node 20 | **Node 22** (compatibilidade ESM melhorada) |
-| **Botões** | Ícone+texto desalinhados | **Flex row** com gap consistente |
-| **GitHub link** | Duplicado (sidebar + footer) | Apenas no footer |
+Tailwind CSS, Vanilla Store (substitui Zustand), multi-camada Docker, Node 22, `.dockerignore`.
 
-### v1.4 (09/06/2026) — Ajustes na página Swarm
+### v1.4 (09/06/2026) — Ajustes Swarm
 
-| Aspecto | v1.3 | v1.4 |
-|---|---|---|
-| **Página Swarm** | Layout sem scroll; observabilidade e file manager competiam | Observabilidade com `max-height: 50vh` e scroll interno |
-| **Build log** | Log permanecia na tela | Auto-limpa 3s após conclusão |
-| **Build context** | `workdir` vazio (raiz `DockerFiles/`) | Diretório do arquivo atual |
-| **Flag -f** | Presente (checkbox + input) | Removida (Dockerfile é encontrado automaticamente) |
+Layout com scroll, build log auto-limpa 3s, flag `-f` removida.
 
 ### v1.3 (09/06/2026) — UI e Localização
 
-Botões padronizados para inglês (Start/Stop/Remove/Inspect), build log com `max-height: 60vh`, logo da baleia Docker no lugar do ícone abstrato.
+Botões padronizados (inglês), build log 60vh, logo da baleia Docker.
 
-### v1.2 (09/06/2026) — Correções de Socket.IO
+### v1.2 (09/06/2026) — Correções Socket.IO
 
-Socket único compartilhado via Context, stats em green thread eventlet, broadcast de eventos, `useCallback` para estabilizar referências.
+Socket único compartilhado via Context, stats em green thread eventlet.
 
 ### v1.1 (09/06/2026) — React + TypeScript
 
-Migração completa de HTML/JS vanilla para React 18 + TypeScript + Vite + React Router DOM.
+Migração de HTML vanilla para React 18 + TypeScript + Vite.
 
 ---
 
@@ -149,25 +140,25 @@ Migração completa de HTML/JS vanilla para React 18 + TypeScript + Vite + React
 - Busca de `docker stack services`
 - Navegador e editor de arquivos Swarm
 
-### 🖥️ Docker Exec — Terminal Interativo
+### 🖥️ Docker Exec — Terminal Interativo (xterm.js)
 
 | Funcionalidade | Descrição |
 |---|---|
-| **bash/sh interativo** | Abre terminal real com `docker exec -it` via **PTY Linux** |
-| **Prompt real** | Mostra `root@container:/caminho# ` exatamente como no terminal |
-| **Input integrado** | Campo de texto na última linha do terminal, sem prompt falso |
-| **Comando único** | Caixa de texto inline para executar comandos avulsos |
-| **`clear`** | Limpa o histórico local instantaneamente |
-| **`exit`** | Encerra a sessão com marcador visual |
-| **Fallback bash→sh** | Automático se bash não estiver instalado no container |
-| **TERM** | `TERM=xterm-256color` configurado para compatibilidade |
-| **Strip ANSI** | OSC (título de janela) e CSI (cores) removidos automaticamente |
-| **Auto-scroll** | Rolagem automática ao receber novas linhas |
+| **xterm.js** | Terminal completo com rendering ANSI nativo |
+| **PTY real** | `pty.openpty()` + `docker exec -it` — mesmo mecanismo do terminal nativo |
+| **Cada tecla** | `term.onData` → WebSocket → PTY (Tab, Ctrl+C, setas, Backspace) |
+| **Cores ANSI** | Paleta de 16 cores personalizada (tema roxo/escuro) |
+| **Cursor** | Barra verde (`#34d399`) piscante |
+| **Seleção/colagem** | Nativa do xterm.js |
+| **Resize automático** | FitAddon + ResizeObserver |
+| **`clear`** | Suporte nativo via ANSI |
+| **`TERM`** | `xterm-256color` configurado |
+| **Comando único** | Botão com caixa de texto inline para one-shot |
 
 ### 📋 Container Logs
 
 - Streaming em tempo real com `docker logs --tail 100 -f`
-- Cap de 100 linhas (FIFO) para evitar crescimento de memória
+- Cap de 100 linhas FIFO
 - Reinício automático do worker ao trocar de container
 
 ### 🎨 Design
@@ -175,7 +166,7 @@ Migração completa de HTML/JS vanilla para React 18 + TypeScript + Vite + React
 - Tema **roxo/escuro** com gradientes e box shadows em camadas
 - **Glassmorphism** nos cards (backdrop-filter + blur)
 - **Animações suaves** em transições de página, modais e toasts
-- **Responsivo**: desktop (2 colunas), tablet (1 coluna), mobile
+- **Responsivo**: desktop, tablet, mobile
 - **Ícones Docker** customizados em SVG com gradientes
 - Badges coloridos para status (running=verde, exited=vermelho, paused=amarelo)
 - Fonte **Inter** (ui) + **JetBrains Mono** (terminal/logs)
@@ -248,7 +239,7 @@ dockerobs/
         │   ├── Shared/      # Modal, Toast, Badge, Spinner, CommandPalette
         │   ├── Icons/       # SVG Docker icons
         │   ├── DockerFile/  # FileBrowser, FileEditor
-        │   ├── DockerExec/  # ContainerExecList, ExecTerminal
+        │   ├── DockerExec/  # ContainerExecList, ExecTerminal, XtermTerminal
         │   └── Observabilidade/ # DockerCard, DockerTable, StatsLiveCard,
         │                        # ActionButtons, HtopTerminal
         ├── pages/           # 6 páginas (Observabilidade, DockerFile, Compose,
@@ -261,29 +252,30 @@ dockerobs/
 
 ## Stack Tecnológica
 
-| Camada | v1.0 | v1.1 | v1.4 | v1.5 | v1.8 |
-|---|---|---|---|---|---|
-| **Backend** | Flask + Socket.IO | Flask + Socket.IO | Flask + Socket.IO | Flask + Socket.IO | Flask + Socket.IO + **PTY** |
-| **Frontend** | HTML + CSS + JS | **React 18 + TS + Vite** | React 18 + TS + Vite | **Tailwind CSS** | Tailwind CSS |
-| **Estado** | DOM | `useState` | `useState` | **Vanilla Store** (~50 linhas) | Vanilla Store |
-| **Ícones** | Unicode | **Lucide React + SVG** | **Baleia Docker** (logo) | Lucide + SVG | Lucide + SVG |
-| **Roteamento** | `location.hash` | **React Router DOM** | React Router DOM | React Router DOM | React Router DOM |
-| **Build** | Nenhum | **Vite** | Vite | Vite | Vite |
-| **Socket** | Individual | Individual | **Compartilhado (Context)** | Compartilhado | Compartilhado |
-| **Stats** | `threading.Thread` | `threading.Thread` | **Green thread eventlet** | Green thread | Green thread |
-| **Container** | ubuntu:20.04 | **Multi-camada + Node 20** | Multi-camada | **Node 22 + .dockerignore** | Node 22 |
-| **Terminal** | ❌ | ❌ | ❌ | ❌ | **PTY real + docker exec -it** |
+| Camada | v1.0 | v1.1 | v1.4 | v1.5 | v1.8 | **v2.0** |
+|---|---|---|---|---|---|---|
+| **Backend** | Flask + Socket.IO | Flask + Socket.IO | Flask + Socket.IO | Flask + Socket.IO | Flask + Socket.IO + PTY | Flask + Socket.IO + **PTY raw** |
+| **Frontend** | HTML + CSS + JS | **React 18 + TS + Vite** | React 18 + TS + Vite | **Tailwind** | Tailwind | Tailwind + **xterm.js** |
+| **Terminal** | ❌ | ❌ | ❌ | ❌ | Input custom | **xterm.js** (ANSI, cursor, seleção) |
+| **Protocolo** | — | — | — | — | `{line, done}` | **`{data, done}`** (raw chunks) |
+| **Estado** | DOM | `useState` | `useState` | **Vanilla Store** | Vanilla Store | Vanilla Store |
+| **Ícones** | Unicode | **Lucide + SVG** | **Baleia logo** | Lucide + SVG | Lucide + SVG | Lucide + SVG |
+| **Roteamento** | `hash` | **React Router** | React Router | React Router | React Router | React Router |
+| **Build** | Nenhum | **Vite** | Vite | Vite | Vite | Vite |
+| **Socket** | Individual | Individual | **Context** | Context | Context | Context |
+| **Container** | ubuntu:20.04 | **Multi-camada** | Multi-camada | **Node 22** | Node 22 | Node 22 |
 
-### Bundles (v1.8)
+### Bundles (v2.0)
 
 | Chunk | Tamanho (gzip) | Conteúdo |
 |-------|---------------|----------|
 | `vendor-*.js` | ~53.5 kB | React, ReactDOM, Router |
-| `icons-*.js` | ~4.0 kB | Lucide, SVG Docker |
+| `icons-*.js` | ~3.9 kB | Lucide, SVG Docker |
 | `socket-*.js` | ~13.0 kB | Socket.IO client |
-| `index-*.js` | ~57.9 kB | Código da aplicação (com DockerExec) |
-| `index-*.css` | ~7.8 kB | Estilos (Tailwind + custom) |
-| **Total** | **~136 kB** | |
+| `xterm-*.js` | ~87 kB | @xterm/xterm + @xterm/addon-fit |
+| `index-*.js` | ~57.8 kB | Código da aplicação |
+| `index-*.css` | ~9.7 kB | Estilos (Tailwind + xterm.css) |
+| **Total** | **~225 kB** | |
 
 ---
 
@@ -293,4 +285,4 @@ MIT © [Pedro Reis](https://github.com/PedroHenriqueBRO)
 
 ---
 
-> Feito com 🐳 e ☕ por Pedro Reis
+> Feito com 🐳, ☕ e xterm.js por Pedro Reis
