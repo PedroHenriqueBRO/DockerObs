@@ -413,6 +413,15 @@ def docker_swarm_nodes():
     return jsonify(result)
 
 
+@app.route('/api/docker/swarm-token')
+def docker_swarm_token():
+    role = request.args.get('role', 'worker')
+    if role not in ('worker', 'manager'):
+        return jsonify({'ok': False, 'error': 'role must be "worker" or "manager"'})
+    result = docker_run(['docker', 'swarm', 'join-token', role])
+    return jsonify(result)
+
+
 @app.route('/api/files/remove', methods=['POST'])
 def files_remove():
     data = request.get_json(force=True)
