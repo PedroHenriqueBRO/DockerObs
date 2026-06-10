@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { RefreshCw, Search, Radio } from 'lucide-react';
+import { RefreshCw, Search, Radio, CheckCircle, XCircle } from 'lucide-react';
 import FileBrowser from '../components/DockerFile/FileBrowser';
 import FileEditor from '../components/DockerFile/FileEditor';
 import DockerTable from '../components/Observabilidade/DockerTable';
@@ -35,7 +35,7 @@ const SwarmPage: React.FC = () => {
   const [tasks, setTasks] = useState<SwarmTask[]>([]);
   const [stackName, setStackName] = useState('');
   const [stackServices, setStackServices] = useState<SwarmService[] | null>(null);
-  const [initResult, setInitResult] = useState('');
+  const [initResult, setInitResult] = useState<'success' | 'error' | ''>('');
   const [loadingServices, setLoadingServices] = useState(false);
   const [nodes, setNodes] = useState<SwarmNode[]>([]);
   const [loadingNodes, setLoadingNodes] = useState(false);
@@ -163,10 +163,10 @@ const SwarmPage: React.FC = () => {
   const handleSwarmInit = async () => {
     const data = await apiPost('/api/docker/swarm-init', {});
     if (data.ok) {
-      setInitResult('✓ Swarm initialized');
+      setInitResult('success');
       showSuccess('Swarm inicializado');
     } else {
-      setInitResult(`✗ ${data.error}`);
+      setInitResult('error');
       showError(data.error || 'Erro desconhecido');
     }
     setTimeout(() => setInitResult(''), 4000);
@@ -212,7 +212,12 @@ const SwarmPage: React.FC = () => {
               <span>Manager Token</span>
             </button>
           </div>
-          {initResult && <div className="swarm-init-toast">{initResult}</div>}
+          {initResult && (
+            <div className={`swarm-init-toast swarm-init-toast--${initResult}`}>
+              {initResult === 'success' ? <CheckCircle size={16} /> : <XCircle size={16} />}
+              <span>{initResult === 'success' ? 'Swarm Initialized' : 'Erro ao inicializar Swarm'}</span>
+            </div>
+          )}
 
           <h4 className="swarm-subtitle">docker node ls</h4>
           <DockerCard title="docker node ls">
