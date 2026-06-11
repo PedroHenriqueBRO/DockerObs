@@ -3,8 +3,8 @@
   <img alt="DockerObs" src="https://img.shields.io/badge/status-active-1d4ed8?style=for-the-badge&logo=docker&logoColor=white">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.5-9333ea?style=for-the-badge">
-  <img alt="v2.5" src="https://img.shields.io/badge/version-v2.5-2563eb?style=for-the-badge">
+  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.6-9333ea?style=for-the-badge">
+  <img alt="v2.6" src="https://img.shields.io/badge/version-v2.6-2563eb?style=for-the-badge">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/license-MIT-7e22ce?style=for-the-badge">
@@ -41,7 +41,16 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 
 ---
 
-## O Que Mudou — v1.0 → v2.5
+## O Que Mudou — v1.0 → v2.6
+
+### v2.6 (11/06/2026) — Seletor de Imagens com Aviso de Repositório
+
+| Aspecto | Antes | Agora |
+|---------|-------|-------|
+| **Trocar imagem do service** | Input de texto livre | **Lista de imagens disponíveis** clicável + filtro por texto |
+| **Imagem atual** | Não exibida | Exibida no modal: "Imagem atual: `teste:2.5`" |
+| **Troca de repositório** | Sem aviso — risco de substituir imagem errada | **Banner vermelho** com `AlertTriangle` ao trocar de repositório (ex: `teste:2.5` → `redis:2.5`) |
+| **Confirmação** | Direto | Dois cliques em caso de repositório diferente: 1º mostra aviso, 2º confirma |
 
 ### v2.5 (11/06/2026) — Inspect nas Tasks do Swarm
 
@@ -62,8 +71,8 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 | **Layout FileBrowser** | Wrapper `.file-browser` perdida na refatoração — layout quebrado em 3 colunas | Restaurada wrapper — layout flex correto |
 | **Remoção de imagem** | Por nome `repo:tag@digest` — falhava com `<none>` e formato inválido | Por **ID** da imagem — `docker image rm <id>`, sem burocracia de referência |
 | **Path absoluto no FileBrowser** | Apenas path relativo (`/subdir`) | Path **absoluto completo** (`/root/DockerObsRoot/DockerSwarm/subdir`) — clicável para copiar |
-|| **Versão no Footer** | v2.2 (desatualizada) | **v2.4** — sincronizada com a documentação |
-|| **Build flags** | Apenas `-t` (tag) com input | `-t`, `-f` (Dockerfile path) + **Context** (caminho do contexto de build) — para Dockerfile em path diferente do contexto |
+| **Versão no Footer** | v2.2 (desatualizada) | **v2.4** — sincronizada com a documentação |
+| **Build flags** | Apenas `-t` (tag) com input | `-t`, `-f` (Dockerfile path) + **Context** (caminho do contexto de build) — para Dockerfile em path diferente do contexto |
 
 ### v2.3 (11/06/2026) — Sub-seções Swarm + Tab no Editor
 

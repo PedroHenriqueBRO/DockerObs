@@ -143,6 +143,111 @@
   font-size: 12px;
 }
 
+/* ── Current Image Display ─────────────────────── */
+.service-action-current-image {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.service-action-current-image code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--docker-400, #22d3ee);
+}
+
+/* ── Image List ─────────────────────────────────── */
+.service-action-loading {
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 12px 0;
+  text-align: center;
+}
+
+.service-action-image-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.service-action-image-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text);
+  transition: all 0.12s ease;
+}
+
+.service-action-image-item:hover {
+  background: rgba(147, 51, 234, 0.08);
+}
+
+.service-action-image-item.selected {
+  background: rgba(147, 51, 234, 0.15);
+  color: var(--purple-400);
+}
+
+/* ── Repo Change Warning ────────────────────────── */
+.service-action-repo-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  color: #f87171;
+  line-height: 1.7;
+}
+
+.service-action-repo-warning code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 1px 6px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.repo-warning-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.repo-warning-buttons .btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 6px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.repo-warning-buttons .btn-danger:hover {
+  background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
+  box-shadow: 0 4px 12px rgba(239,68,68,0.3);
+}
+
 /* ── Footer Buttons ────────────────────────────── */
 .service-action-modal .btn-primary {
   display: inline-flex;

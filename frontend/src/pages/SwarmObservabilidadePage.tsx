@@ -39,6 +39,7 @@ const SwarmObservabilidadePage: React.FC = () => {
   const [nodes, setNodes] = useState<SwarmNode[]>([]);
   const [loadingNodes, setLoadingNodes] = useState(false);
   const [selectedService, setSelectedService] = useState<string | null>(null);
+  const [selectedServiceImage, setSelectedServiceImage] = useState<string>('');
   const [removeServiceTarget, setRemoveServiceTarget] = useState<string | null>(null);
   const [removeServiceLoading, setRemoveServiceLoading] = useState(false);
   const [removeStackTarget, setRemoveStackTarget] = useState<string | null>(null);
@@ -344,7 +345,10 @@ const SwarmObservabilidadePage: React.FC = () => {
                 <button
                   key={s.Name}
                   className="service-name-link"
-                  onClick={() => setSelectedService(s.Name || '')}
+                  onClick={() => {
+                    setSelectedService(s.Name || '');
+                    setSelectedServiceImage(s.Image || '');
+                  }}
                 >
                   {s.Name || '-'}
                 </button>,
@@ -473,7 +477,8 @@ const SwarmObservabilidadePage: React.FC = () => {
       <ServiceActionModal
         isOpen={selectedService !== null}
         serviceName={selectedService || ''}
-        onClose={() => setSelectedService(null)}
+        currentImage={selectedServiceImage}
+        onClose={() => { setSelectedService(null); setSelectedServiceImage(''); }}
         onScale={handleServiceScale}
         onUpdateImage={handleServiceUpdateImage}
       />
