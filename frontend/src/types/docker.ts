@@ -98,6 +98,7 @@ export interface ApiResponse {
   entries?: FileEntry[];
   content?: string;
   pwd?: string;
+  base_path?: string;
   parsed?: unknown;
   config?: Record<string, unknown>;
 }

@@ -19,6 +19,8 @@ interface FileBrowserProps {
   onPwdChange: (pwd: string) => void;
   onFileSelect: (path: string, name: string) => void;
   refreshKey?: number;
+  selectedFileName?: string;
+  onFileDeselect?: () => void;
 }
 
 const FileBrowser: React.FC<FileBrowserProps> = ({
@@ -27,6 +29,8 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
   onPwdChange,
   onFileSelect,
   refreshKey,
+  selectedFileName,
+  onFileDeselect,
 }) => {
   const [entries, setEntries] = useState<FileEntry[]>([]);
   const [loading, setLoading] = useState(false);
@@ -95,7 +99,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
     setDeleteTarget(null);
     const res = await apiPost('/api/files/remove', { section, path: fullPath, recursive: isDir });
     setDeleteLoading(false);
-    if (res.ok) { showSuccess(`"${name}" removido`); loadList(); }
+    if (res.ok) { showSuccess(`"${name}" removido`); loadList(); onFileDeselect?.(); }
     else { showError(`Erro: ${res.error}`); }
   };
 
@@ -117,21 +121,21 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
             sel?.addRange(range);
           }}
         >
-          {basePath ? `${basePath}/${pwd}` : `/{(pwd || '')}`}
+          {basePath ? `${basePath}/${pwd}${selectedFileName ? `/${selectedFileName}` : ''}` : `/${pwd || ''}`}
         </span>
       </div>
 
       <div className="file-list">
         {loading && <div className="file-loading">Carregando...</div>}
         {!loading && pwd && (
-          <div className="file-item dir-item" onClick={() => navigateDir('..')}>
+          <div className="file-item dir-item" onClick={() => { navigateDir('..'); onFileDeselect?.(); }}>
             <ChevronRight size={14} className="file-icon-dir" />
             <span className="file-name">..</span>
           </div>
         )}
         {dirs.map((d) => (
           <div key={d.name} className={`file-item dir-item ${rmMode ? 'rm-active' : ''}`}
-            onClick={() => rmMode ? handleDeleteClick(d.name, true) : navigateDir(d.name)}>
+            onClick={() => rmMode ? handleDeleteClick(d.name, true) : (navigateDir(d.name), onFileDeselect?.())}>
             <Folder size={14} className="file-icon-dir" />
             <span className="file-name">{d.name}</span>
             {rmMode && <Trash2 size={12} className="file-rm-icon" />}

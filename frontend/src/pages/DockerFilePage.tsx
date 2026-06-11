@@ -19,9 +19,11 @@ const DockerFilePage: React.FC = () => {
         <FileBrowser
           section="dockerfile"
           pwd={pwd}
-          onPwdChange={(p) => { setPwd(p); setRefreshKey((k) => k + 1); }}
+          onPwdChange={(p) => { setPwd(p); setRefreshKey((k) => k + 1); setCurrentFile(null); }}
           onFileSelect={handleFileSelect}
           refreshKey={refreshKey}
+          selectedFileName={currentFile?.name}
+          onFileDeselect={() => setCurrentFile(null)}
         />
         {currentFile ? (
           <FileEditor
