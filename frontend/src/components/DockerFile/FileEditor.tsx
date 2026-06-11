@@ -27,8 +27,6 @@ const FileEditor: React.FC<FileEditorProps> = ({ section, filePath, fileName, on
   const [flagForceRecreate, setFlagForceRecreate] = useState(false);
 
   // Swarm deploy flags
-  const [flagC, setFlagC] = useState(true);
-  const [composeFile, setComposeFile] = useState('');
   const [stackName, setStackName] = useState('');
 
   const logOutput =
@@ -49,14 +47,6 @@ const FileEditor: React.FC<FileEditorProps> = ({ section, filePath, fileName, on
       }
     })();
   }, [filePath, section]);
-
-  // Auto-set compose file name
-  useEffect(() => {
-    if ((section === 'compose' || section === 'swarm') && fileName) {
-      const nameNoExt = fileName.replace(/\.yml$/, '').replace(/\.yaml$/, '');
-      setComposeFile(nameNoExt);
-    }
-  }, [fileName, section]);
 
   const handleChange = (val: string) => {
     setContent(val);
@@ -89,10 +79,8 @@ const FileEditor: React.FC<FileEditorProps> = ({ section, filePath, fileName, on
 
   const handleSwarmDeploy = () => {
     if (!stackName) { showError('Informe o nome do stack'); return; }
-    let file = flagC && composeFile ? composeFile : filePath;
-    if (!file) { showError('Informe o arquivo compose'); return; }
-    if (!file.endsWith('.yml') && !file.endsWith('.yaml')) file += '.yml';
-    emitDeploy({ file, stack_name: stackName });
+    if (!filePath) { showError('Selecione um arquivo Swarm primeiro'); return; }
+    emitDeploy({ file: filePath, stack_name: stackName });
   };
 
   return (
@@ -219,11 +207,6 @@ const FileEditor: React.FC<FileEditorProps> = ({ section, filePath, fileName, on
         <div className="editor-panel-bottom">
           <h4 className="panel-title">Deploy</h4>
           <div className="panel-flags">
-            <label className="flag-check">
-              <input type="checkbox" checked={flagC} onChange={() => setFlagC(!flagC)} />
-              <span>-c</span>
-              <input type="text" value={composeFile} onChange={(e) => setComposeFile(e.target.value)} placeholder="arquivo (sem .yml)" className="flag-input" />
-            </label>
             <div className="flag-check">
               <span>Stack name:</span>
               <input type="text" value={stackName} onChange={(e) => setStackName(e.target.value)} placeholder="meu-stack" className="flag-input" />
