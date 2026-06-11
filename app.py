@@ -200,6 +200,9 @@ def exec_worker(sid: str, container: str, shell: str):
     import pty as pty_mod
     import os as os_mod
     import select as select_mod
+    import struct as struct_mod
+    import fcntl as fcntl_mod
+    import termios as termios_mod
 
     log.info('exec_worker iniciada para %s via %s (PTY)', container, shell)
     master_fd = None
@@ -706,6 +709,24 @@ def handle_exec_stop():
                     os.close(session['master_fd'])
                 except Exception:
                     pass
+
+
+@socketio.on('exec:resize')
+def handle_exec_resize(data):
+    """Atualiza as dimensões do PTY quando o terminal do navegador redimensiona."""
+    cols = data.get('cols', 80)
+    rows = data.get('rows', 24)
+    with _exec_lock:
+        session = exec_sessions.get(request.sid)
+        if session and session.get('master_fd'):
+            try:
+                import struct as _s
+                import fcntl as _f
+                import termios as _t
+                winsz = _s.pack('HHHH', rows, cols, 0, 0)
+                _f.ioctl(session['master_fd'], _t.TIOCSWINSZ, winsz)
+            except Exception:
+                pass
 
 
 @socketio.on('exec:command')

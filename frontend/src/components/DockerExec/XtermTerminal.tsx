@@ -10,6 +10,7 @@ interface XtermTerminalProps {
   isDone: boolean;
   execRawData: ExecRawData | null;
   onInput: (text: string) => void;
+  onResize: (cols: number, rows: number) => void;
   onClose: () => void;
   onStop: () => void;
 }
@@ -19,6 +20,7 @@ const XtermTerminal: React.FC<XtermTerminalProps> = ({
   isDone,
   execRawData,
   onInput,
+  onResize,
   onClose,
   onStop,
 }) => {
@@ -79,6 +81,13 @@ const XtermTerminal: React.FC<XtermTerminalProps> = ({
     terminalRef.current = term;
     fitAddonRef.current = fitAddon;
 
+    // Reporta dimensões iniciais do terminal para o backend
+    const initialCols = term.cols;
+    const initialRows = term.rows;
+    if (initialCols && initialRows) {
+      onResize(initialCols, initialRows);
+    }
+
     return () => {
       term.dispose();
       terminalRef.current = null;
@@ -94,20 +103,25 @@ const XtermTerminal: React.FC<XtermTerminalProps> = ({
     }
   }, [execRawData]);
 
-  /* ── Resize ── */
+  /* ── Resize + reportar dimensões ao PTY ── */
   useEffect(() => {
-    if (!fitAddonRef.current || !containerRef.current) return;
+    if (!fitAddonRef.current || !containerRef.current || !terminalRef.current) return;
 
     const observer = new ResizeObserver(() => {
       try {
         fitAddonRef.current?.fit();
+        // Reporta nova dimensão ao backend para o PTY saber o tamanho real
+        const term = terminalRef.current;
+        if (term?.cols && term?.rows) {
+          onResize(term.cols, term.rows);
+        }
       } catch {
         // ignora erros durante dispose
       }
     });
     observer.observe(containerRef.current);
     return () => observer.disconnect();
-  }, [containerName]);
+  }, [containerName, onResize]);
 
   /* ── Estado vazio ── */
   if (!containerName) {

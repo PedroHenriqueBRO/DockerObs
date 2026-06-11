@@ -193,6 +193,10 @@ export function useSocket() {
     socketRef.current?.emit('exec:input', { text });
   }, []);
 
+  const execResize = useCallback((cols: number, rows: number) => {
+    socketRef.current?.emit('exec:resize', { cols, rows });
+  }, []);
+
   const execStop = useCallback(() => {
     execDoneRef.current = true;
     setExecRawData(null);
@@ -249,6 +253,7 @@ export function useSocket() {
     unsubscribeLogs,
     execStart,
     execInput,
+    execResize,
     execStop,
     execCommand,
     emitBuild,

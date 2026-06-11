@@ -8,7 +8,7 @@ import './DockerExecPage.css';
 const DockerExecPage: React.FC = () => {
   const {
     execLines, execRawData, execDoneRef,
-    execStart, execInput, execStop, execCommand,
+    execStart, execInput, execResize, execStop, execCommand,
   } = useSocketContext();
   const [activeContainer, setActiveContainer] = useState<string | null>(null);
   const [execMode, setExecMode] = useState<'bash' | 'command' | null>(null);
@@ -73,6 +73,10 @@ const DockerExecPage: React.FC = () => {
     execInput(text);
   }, [execInput]);
 
+  const handleResize = useCallback((cols: number, rows: number) => {
+    execResize(cols, rows);
+  }, [execResize]);
+
   return (
     <div className="page animate-fade-in h-full flex flex-col">
       <h2 className="page-title gradient-text">Docker Exec</h2>
@@ -106,6 +110,7 @@ const DockerExecPage: React.FC = () => {
               isDone={isDone}
               execRawData={execRawData}
               onInput={handleInput}
+              onResize={handleResize}
               onClose={handleClose}
               onStop={execStop}
             />
