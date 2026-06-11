@@ -769,11 +769,13 @@ def handle_build_start(data):
         cmd.extend(['-t', tag])
     cmd.append('.')
 
+    sid = request.sid
+
     def run():
         original_cwd = os.getcwd()
         try:
             os.chdir(context_dir)
-            docker_run_streaming(cmd, 'build:output', request.sid)
+            docker_run_streaming(cmd, 'build:output', sid)
         finally:
             os.chdir(original_cwd)
 
@@ -800,9 +802,10 @@ def handle_compose_up(data):
     if flags.get('force_recreate'):
         cmd.append('--force-recreate')
 
+    sid = request.sid
     thread = threading.Thread(
         target=docker_run_streaming,
-        args=(cmd, 'compose:output', request.sid),
+        args=(cmd, 'compose:output', sid),
         daemon=True
     )
     thread.start()
@@ -820,9 +823,10 @@ def handle_compose_down(data):
 
     cmd = ['docker', 'compose', '-f', compose_path, 'down']
 
+    sid = request.sid
     thread = threading.Thread(
         target=docker_run_streaming,
-        args=(cmd, 'compose:output', request.sid),
+        args=(cmd, 'compose:output', sid),
         daemon=True
     )
     thread.start()
@@ -845,9 +849,10 @@ def handle_deploy_start(data):
 
     cmd = ['docker', 'stack', 'deploy', '-c', deploy_path, stack_name]
 
+    sid = request.sid
     thread = threading.Thread(
         target=docker_run_streaming,
-        args=(cmd, 'deploy:output', request.sid),
+        args=(cmd, 'deploy:output', sid),
         daemon=True
     )
     thread.start()
