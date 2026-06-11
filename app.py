@@ -453,7 +453,7 @@ def docker_service_update_image():
     image = data.get('image', '')
     if not service or not image:
         return jsonify({'ok': False, 'error': 'service and image are required'})
-    result = docker_run(['docker', 'service', 'update', '--image', image, service])
+    result = docker_run(['docker', 'service', 'update', '--force', '--image', image, service])
     return jsonify(result)
 
 
