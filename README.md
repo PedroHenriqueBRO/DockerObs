@@ -56,6 +56,8 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 | **Sidebar** | 6 itens flat | 6 itens + **DockerSwarm expansível** (total 8 destinos navegáveis) |
 || **Páginas** | 6 páginas | **8 páginas** (nova SwarmObservabilidade + SwarmFiles) |
 || **Build/Compose/Deploy streaming** | Eventos ignorados — sem feedback | **Streaming em tempo real** via Socket.IO (backend processa `docker build`, `compose up/down`, `stack deploy`) |
+|| **Swarm Deploy path** | Usava `composeFile` (só nome, sem path) — quebrava em subdiretórios | Usa `filePath` (path relativo completo do FileBrowser) — funciona em qualquer subdiretório |
+|| **Painel Deploy Swarm** | Incluía checkbox `-c` e campo `composeFile` confusos e inoperantes | Apenas campo `stack name` — deploy sempre usa o arquivo aberto |
 
 | Aspecto | v2.1 | v2.2 |
 |---------|------|------|
