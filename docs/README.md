@@ -119,7 +119,7 @@ As seguintes pastas são criadas automaticamente:
 | **Observabilidade Geral** | docker ps, container ls -a, image ls, volume ls, network ls, stats em tempo real, start/stop/remove/inspect |
 | **DockerFile** | Navegador de arquivos, editor com auto-save, build com flags -t e -f, log streaming via Socket.IO |
 | **DockerCompose** | Navegador de compose, editor, up/down com flags (-d, --build, --force-recreate) |
-|| **DockerSwarm** | Dividido em 2 sub-seções:<br>**Observabilidade Swarm:** swarm init, leave, node ls (promote/demote), join-token, service ls (scale/update-image), service ps, stack services<br>**Swarm Files:** navegador swarm, editor com auto-save e Tab, stack deploy |
+|| **DockerSwarm** | Dividido em 2 sub-seções:<br>**Observabilidade Swarm:** swarm init, leave, node ls (promote/demote), join-token, service ls (scale/update-image), service ps, **stack ls (lista completa com clique para ver services + remover)**<br>**Swarm Files:** navegador swarm, editor com auto-save e Tab com **guias de indentação**, stack deploy |
 
 ## Stack Tecnológica
 
@@ -134,4 +134,4 @@ As seguintes pastas são criadas automaticamente:
 
 ## Autoria
 
-**Autoria: Pedro Reis · [github.com/PedroHenriqueBRO](https://github.com/PedroHenriqueBRO)** · Versão v2.2
+**Autoria: Pedro Reis · [github.com/PedroHenriqueBRO](https://github.com/PedroHenriqueBRO)** · Versão v2.4

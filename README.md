@@ -41,7 +41,17 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 
 ---
 
-## O Que Mudou — v1.0 → v2.3
+## O Que Mudou — v1.0 → v2.4
+
+### v2.4 (11/06/2026) — Stack List + ConfirmModal + Guias de Indentação
+
+| Aspecto | Antes | Agora |
+|---------|-------|-------|
+| **Stack Services** | Input + botão Buscar por nome | **Lista completa** com `docker stack ls`, nome clicável → services, seta ← Voltar, botão Remove |
+| **Remoção de service** | `confirm()` nativo do browser | **ConfirmModal** padronizado (ícone ⚠️, danger, loading) |
+| **Remoção de arquivos** | `confirm()` nativo do browser | **ConfirmModal** padronizado (igual image remove) |
+| **Editor de código** | Fundo escuro liso | **Guias de indentação** verticais roxas a cada 2 espaços |
+| **Backend** | Sem endpoints de stack | Novos `/api/docker/stack-ls` e `/api/docker/stack-rm` |
 
 ### v2.3 (11/06/2026) — Sub-seções Swarm + Tab no Editor
 

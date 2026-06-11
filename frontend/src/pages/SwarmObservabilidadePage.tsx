@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { RefreshCw, Search, Radio, CheckCircle, XCircle, LogOut } from 'lucide-react';
+import { RefreshCw, Radio, CheckCircle, XCircle, LogOut, Trash2, ArrowLeft } from 'lucide-react';
 import DockerTable from '../components/Observabilidade/DockerTable';
 import DockerCard from '../components/Observabilidade/DockerCard';
 import { apiGet, apiPost } from '../services/api';
@@ -11,7 +11,7 @@ import { useModal } from '../hooks/useModal';
 import InspectModal from '../components/Shared/InspectModal';
 import ServiceActionModal from '../components/Shared/ServiceActionModal';
 import ConfirmModal from '../components/Shared/ConfirmModal';
-import type { SwarmService, SwarmTask, SwarmNode } from '../types/docker';
+import type { SwarmService, SwarmTask, SwarmNode, SwarmStack } from '../types/docker';
 import './SwarmPage.css';
 
 function formatManagerStatus(ms: unknown): string {
@@ -27,10 +27,10 @@ function formatManagerStatus(ms: unknown): string {
 }
 
 const SwarmObservabilidadePage: React.FC = () => {
-  const [refreshKey] = useState(0);
   const [services, setServices] = useState<SwarmService[]>([]);
   const [tasks, setTasks] = useState<SwarmTask[]>([]);
-  const [stackName, setStackName] = useState('');
+  const [stacks, setStacks] = useState<SwarmStack[]>([]);
+  const [selectedStack, setSelectedStack] = useState<string | null>(null);
   const [stackServices, setStackServices] = useState<SwarmService[] | null>(null);
   const [initResult, setInitResult] = useState<'success' | 'error' | ''>('');
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
@@ -39,6 +39,10 @@ const SwarmObservabilidadePage: React.FC = () => {
   const [nodes, setNodes] = useState<SwarmNode[]>([]);
   const [loadingNodes, setLoadingNodes] = useState(false);
   const [selectedService, setSelectedService] = useState<string | null>(null);
+  const [removeServiceTarget, setRemoveServiceTarget] = useState<string | null>(null);
+  const [removeServiceLoading, setRemoveServiceLoading] = useState(false);
+  const [removeStackTarget, setRemoveStackTarget] = useState<string | null>(null);
+  const [removeStackLoading, setRemoveStackLoading] = useState(false);
   const tokenModal = useModal();
 
   const fetchServices = useCallback(async () => {
@@ -65,6 +69,17 @@ const SwarmObservabilidadePage: React.FC = () => {
       setNodes([]);
     }
     setLoadingNodes(false);
+  }, []);
+
+  const fetchStacks = useCallback(async () => {
+    const data = await apiGet('/api/docker/stack-ls');
+    if (data.ok && data.output) {
+      const lines = data.output.split('\n').filter(Boolean);
+      const sts = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+      setStacks(sts);
+    } else {
+      setStacks([]);
+    }
   }, []);
 
   const handleFetchToken = useCallback(async (role: 'worker' | 'manager') => {
@@ -139,9 +154,13 @@ const SwarmObservabilidadePage: React.FC = () => {
     }
   }, [fetchServices, fetchServicePs]);
 
-  const handleServiceRemove = useCallback(async (service: string) => {
-    if (!confirm(`Remover service "${service}"?`)) return;
+  const handleServiceRemoveConfirm = useCallback(async () => {
+    if (!removeServiceTarget) return;
+    setRemoveServiceLoading(true);
+    const service = removeServiceTarget;
+    setRemoveServiceTarget(null);
     const data = await apiPost('/api/docker/service-remove', { service });
+    setRemoveServiceLoading(false);
     if (data.ok) {
       showSuccess(`Service "${service}" removido`);
       fetchServices();
@@ -149,15 +168,17 @@ const SwarmObservabilidadePage: React.FC = () => {
     } else {
       showError(data.error || `Erro ao remover service ${service}`);
     }
-  }, [fetchServices, fetchServicePs]);
+  }, [fetchServices, fetchServicePs, removeServiceTarget]);
 
   useEffect(() => { fetchServices(); }, [fetchServices]);
   useEffect(() => { fetchServicePs(); }, [fetchServicePs]);
   useEffect(() => { fetchNodes(); }, [fetchNodes]);
+  useEffect(() => { fetchStacks(); }, [fetchStacks]);
 
-  // Auto-refresh services a cada 10s
+  // Auto-refresh
   useAutoRefresh(fetchServices, AUTO_REFRESH_INTERVAL, true);
   useAutoRefresh(fetchNodes, AUTO_REFRESH_INTERVAL, true);
+  useAutoRefresh(fetchStacks, AUTO_REFRESH_INTERVAL, true);
 
   const handleSwarmInit = async () => {
     const data = await apiPost('/api/docker/swarm-init', {});
@@ -188,15 +209,36 @@ const SwarmObservabilidadePage: React.FC = () => {
     fetchServices();
   };
 
-  const handleStackServices = async () => {
-    if (!stackName.trim()) { showError('Digite o nome do stack'); return; }
-    const data = await apiGet(`/api/docker/stack-services?name=${encodeURIComponent(stackName)}`);
+  const handleStackClick = async (name: string) => {
+    setSelectedStack(name);
+    const data = await apiGet(`/api/docker/stack-services?name=${encodeURIComponent(name)}`);
     if (data.ok && data.output) {
       const lines = data.output.split('\n').filter(Boolean);
       const svcs = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
       setStackServices(svcs);
     } else {
       setStackServices([]);
+    }
+  };
+
+  const handleStackBack = () => {
+    setSelectedStack(null);
+    setStackServices(null);
+  };
+
+  const handleStackRemoveConfirm = async () => {
+    if (!removeStackTarget) return;
+    setRemoveStackLoading(true);
+    const name = removeStackTarget;
+    setRemoveStackTarget(null);
+    const data = await apiPost('/api/docker/stack-rm', { name });
+    setRemoveStackLoading(false);
+    if (data.ok) {
+      showSuccess(`Stack "${name}" removido`);
+      if (selectedStack === name) handleStackBack();
+      fetchStacks();
+    } else {
+      showError(data.error || `Erro ao remover stack ${name}`);
     }
   };
 
@@ -308,9 +350,10 @@ const SwarmObservabilidadePage: React.FC = () => {
                   return (
                     <button
                       className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-all duration-150 bg-red-500/10 text-red-400 hover:bg-red-500/20"
-                      onClick={() => handleServiceRemove(name)}
+                      onClick={() => setRemoveServiceTarget(name)}
                       title="Remover service"
                     >
+                      <Trash2 size={12} />
                       <span>Remove</span>
                     </button>
                   );
@@ -334,38 +377,63 @@ const SwarmObservabilidadePage: React.FC = () => {
             />
           </DockerCard>
 
-          <h4 className="swarm-subtitle">docker stack services</h4>
-          <div className="stack-search-row">
-            <input
-              type="text"
-              value={stackName}
-              onChange={(e) => setStackName(e.target.value)}
-              placeholder="Nome do stack"
-              className="action-input"
-              onKeyDown={(e) => e.key === 'Enter' && handleStackServices()}
-            />
-            <button className="btn-secondary" onClick={handleStackServices}>
-              <Search size={14} />
-              <span>Buscar</span>
-            </button>
-          </div>
-          <DockerCard title="Stack Services">
-            {stackServices === null ? (
-              <div className="muted" style={{ padding: 16, textAlign: 'center' }}>Informe o nome e clique em Buscar</div>
-            ) : stackServices.length === 0 ? (
-              <div className="muted" style={{ padding: 16, textAlign: 'center' }}>Nenhum serviço encontrado</div>
-            ) : (
+          <h4 className="swarm-subtitle">docker stack ls</h4>
+          <DockerCard title={selectedStack ? `Stack: ${selectedStack}` : 'docker stack ls'}>
+            {selectedStack === null ? (
               <DockerTable
-                headers={['ID', 'NAME', 'MODE', 'REPLICAS', 'IMAGE', 'PORTS']}
-                rows={stackServices.map((s) => [
-                  truncate(s.ID || '-', 14),
-                  s.Name || '-',
-                  s.Mode || '-',
-                  s.Replicas || '-',
-                  s.Image || '-',
-                  s.Ports || '-',
+                headers={['NAME', 'SERVICES', 'ORCHESTRATOR']}
+                rows={stacks.map((s) => [
+                  <button
+                    key={s.Name}
+                    className="service-name-link"
+                    onClick={() => handleStackClick(s.Name || '')}
+                  >
+                    {s.Name || '-'}
+                  </button>,
+                  s.Services || '-',
+                  s.Orchestrator || '-',
                 ])}
+                actions={[
+                  (_row: React.ReactNode[], idx: number) => {
+                    const stack = stacks[idx];
+                    if (!stack) return null;
+                    return (
+                      <button
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-all duration-150 bg-red-500/10 text-red-400 hover:bg-red-500/20"
+                        onClick={() => setRemoveStackTarget(stack.Name || '')}
+                        title="Remover stack"
+                      >
+                        <Trash2 size={12} />
+                        <span>Remove</span>
+                      </button>
+                    );
+                  },
+                ]}
               />
+            ) : (
+              <>
+                <div className="flex items-center gap-2 mb-3">
+                  <button className="btn-secondary" onClick={handleStackBack}>
+                    <ArrowLeft size={14} />
+                    <span>Voltar</span>
+                  </button>
+                </div>
+                {stackServices && stackServices.length > 0 ? (
+                  <DockerTable
+                    headers={['ID', 'NAME', 'MODE', 'REPLICAS', 'IMAGE', 'PORTS']}
+                    rows={stackServices.map((s) => [
+                      truncate(s.ID || '-', 14),
+                      s.Name || '-',
+                      s.Mode || '-',
+                      s.Replicas || '-',
+                      s.Image || '-',
+                      s.Ports || '-',
+                    ])}
+                  />
+                ) : (
+                  <div className="muted" style={{ padding: 16, textAlign: 'center' }}>Nenhum serviço encontrado</div>
+                )}
+              </>
             )}
           </DockerCard>
         </div>
@@ -396,6 +464,30 @@ const SwarmObservabilidadePage: React.FC = () => {
         loading={leaveLoading}
         onConfirm={handleLeaveSwarm}
         onCancel={() => setLeaveModalOpen(false)}
+      />
+
+      <ConfirmModal
+        isOpen={removeServiceTarget !== null}
+        title="Remover Service"
+        message={`Tem certeza que deseja remover o service "${removeServiceTarget}"? Esta ação é irreversível.`}
+        confirmLabel="Sim, remover"
+        cancelLabel="Cancelar"
+        danger
+        loading={removeServiceLoading}
+        onConfirm={handleServiceRemoveConfirm}
+        onCancel={() => { setRemoveServiceTarget(null); setRemoveServiceLoading(false); }}
+      />
+
+      <ConfirmModal
+        isOpen={removeStackTarget !== null}
+        title="Remover Stack"
+        message={`Tem certeza que deseja remover o stack "${removeStackTarget}"? Esta ação irá remover todos os serviços do stack.`}
+        confirmLabel="Sim, remover"
+        cancelLabel="Cancelar"
+        danger
+        loading={removeStackLoading}
+        onConfirm={handleStackRemoveConfirm}
+        onCancel={() => { setRemoveStackTarget(null); setRemoveStackLoading(false); }}
       />
     </div>
   );

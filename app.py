@@ -493,6 +493,22 @@ def docker_stack_services():
     return jsonify(result)
 
 
+@app.route('/api/docker/stack-ls')
+def docker_stack_ls():
+    result = docker_run(['docker', 'stack', 'ls', '--format', '{{json .}}'])
+    return jsonify(result)
+
+
+@app.route('/api/docker/stack-rm', methods=['POST'])
+def docker_stack_rm():
+    data = request.get_json(force=True)
+    name = data.get('name', '')
+    if not name:
+        return jsonify({'ok': False, 'error': 'stack name is required'})
+    result = docker_run(['docker', 'stack', 'rm', name])
+    return jsonify(result)
+
+
 @app.route('/api/docker/service-remove', methods=['POST'])
 def docker_service_remove():
     data = request.get_json(force=True)

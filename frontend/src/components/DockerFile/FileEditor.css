@@ -53,7 +53,15 @@
 
 .code-editor {
   flex: 1;
-  background: var(--editor-bg);
+  background-color: var(--editor-bg);
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      transparent 0px,
+      transparent calc(2ch - 1px),
+      rgba(147, 51, 234, 0.07) calc(2ch - 1px),
+      rgba(147, 51, 234, 0.07) 2ch
+    );
   border: none;
   padding: 16px;
   font-family: var(--font-mono);

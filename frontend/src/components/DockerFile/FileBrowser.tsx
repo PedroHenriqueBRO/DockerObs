@@ -10,6 +10,7 @@ import {
 import { apiGet, apiPost } from '../../services/api';
 import type { FileEntry, SectionKey } from '../../types/docker';
 import { showSuccess, showError } from '../Shared/ToastContainer';
+import ConfirmModal from '../Shared/ConfirmModal';
 import './FileBrowser.css';
 
 interface FileBrowserProps {
@@ -32,6 +33,8 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
   const [rmMode, setRmMode] = useState(false);
   const [newFolder, setNewFolder] = useState('');
   const [newFile, setNewFile] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<{ name: string; isDir: boolean } | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const loadList = useCallback(async () => {
     setLoading(true);
@@ -78,11 +81,18 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
     else { showError(`Erro: ${res.error}`); }
   };
 
-  const handleDelete = async (name: string, isDir: boolean) => {
+  const handleDeleteClick = (name: string, isDir: boolean) => {
+    setDeleteTarget({ name, isDir });
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget) return;
+    setDeleteLoading(true);
+    const { name, isDir } = deleteTarget;
     const fullPath = pwd ? `${pwd}/${name}` : name;
-    const msg = isDir ? `Excluir pasta "${name}" e todo seu conteúdo?` : `Excluir arquivo "${name}"?`;
-    if (!confirm(`⊘ ${msg}`)) return;
+    setDeleteTarget(null);
     const res = await apiPost('/api/files/remove', { section, path: fullPath, recursive: isDir });
+    setDeleteLoading(false);
     if (res.ok) { showSuccess(`"${name}" removido`); loadList(); }
     else { showError(`Erro: ${res.error}`); }
   };
@@ -91,7 +101,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
   const files = entries.filter((e) => !e.is_dir);
 
   return (
-    <div className="file-browser">
+    <>
       <div className="file-pwd">
         <ChevronRight size={12} />
         <span>/{(pwd || '')}</span>
@@ -107,7 +117,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
         )}
         {dirs.map((d) => (
           <div key={d.name} className={`file-item dir-item ${rmMode ? 'rm-active' : ''}`}
-            onClick={() => rmMode ? handleDelete(d.name, true) : navigateDir(d.name)}>
+            onClick={() => rmMode ? handleDeleteClick(d.name, true) : navigateDir(d.name)}>
             <Folder size={14} className="file-icon-dir" />
             <span className="file-name">{d.name}</span>
             {rmMode && <Trash2 size={12} className="file-rm-icon" />}
@@ -115,7 +125,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
         ))}
         {files.map((f) => (
           <div key={f.name} className={`file-item file-item-entry ${rmMode ? 'rm-active' : ''}`}
-            onClick={() => rmMode ? handleDelete(f.name, false) : onFileSelect(pwd ? `${pwd}/${f.name}` : f.name, f.name)}>
+            onClick={() => rmMode ? handleDeleteClick(f.name, false) : onFileSelect(pwd ? `${pwd}/${f.name}` : f.name, f.name)}>
             <FileCode size={14} className="file-icon-file" />
             <span className="file-name">{f.name}</span>
             {rmMode && <Trash2 size={12} className="file-rm-icon" />}
@@ -161,7 +171,25 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
           </label>
         </div>
       </div>
-    </div>
+
+      <ConfirmModal
+        isOpen={deleteTarget !== null}
+        title={deleteTarget?.isDir ? 'Excluir Pasta' : 'Excluir Arquivo'}
+        message={
+          deleteTarget
+            ? deleteTarget.isDir
+              ? `Tem certeza que deseja excluir a pasta "${deleteTarget.name}" e todo seu conteúdo? Esta ação é irreversível.`
+              : `Tem certeza que deseja excluir o arquivo "${deleteTarget.name}"? Esta ação é irreversível.`
+            : ''
+        }
+        confirmLabel="Sim, excluir"
+        cancelLabel="Cancelar"
+        danger
+        loading={deleteLoading}
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => { setDeleteTarget(null); setDeleteLoading(false); }}
+      />
+    </>
   );
 };
 

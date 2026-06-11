@@ -77,6 +77,13 @@ export interface SwarmNode {
   EngineVersion?: string;
 }
 
+export interface SwarmStack {
+  Name?: string;
+  Services?: string;
+  Orchestrator?: string;
+  Namespace?: string;
+}
+
 export interface FileEntry {
   name: string;
   is_dir: boolean;
