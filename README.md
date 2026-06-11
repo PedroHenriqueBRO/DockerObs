@@ -3,8 +3,8 @@
   <img alt="DockerObs" src="https://img.shields.io/badge/status-active-1d4ed8?style=for-the-badge&logo=docker&logoColor=white">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.4-9333ea?style=for-the-badge">
-  <img alt="v2.4" src="https://img.shields.io/badge/version-v2.4-2563eb?style=for-the-badge">
+  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.5-9333ea?style=for-the-badge">
+  <img alt="v2.5" src="https://img.shields.io/badge/version-v2.5-2563eb?style=for-the-badge">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/license-MIT-7e22ce?style=for-the-badge">
@@ -41,7 +41,13 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 
 ---
 
-## O Que Mudou — v1.0 → v2.4
+## O Que Mudou — v1.0 → v2.5
+
+### v2.5 (11/06/2026) — Inspect nas Tasks do Swarm
+
+| Aspecto | Antes | Agora |
+|---------|-------|-------|
+| **docker service ps** | Tabela somente leitura | **Botão Inspect** por task — abre InspectModal com JSON formatado igual ao de containers/volumes |
 
 ### v2.4 (11/06/2026) — Stack List + ConfirmModal + Guias de Indentação
 

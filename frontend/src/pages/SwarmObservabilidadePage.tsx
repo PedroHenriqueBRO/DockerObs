@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { RefreshCw, Radio, CheckCircle, XCircle, LogOut, Trash2, ArrowLeft } from 'lucide-react';
+import { RefreshCw, Radio, CheckCircle, XCircle, LogOut, Trash2, ArrowLeft, Eye } from 'lucide-react';
 import DockerTable from '../components/Observabilidade/DockerTable';
 import DockerCard from '../components/Observabilidade/DockerCard';
 import { apiGet, apiPost } from '../services/api';
@@ -44,6 +44,7 @@ const SwarmObservabilidadePage: React.FC = () => {
   const [removeStackTarget, setRemoveStackTarget] = useState<string | null>(null);
   const [removeStackLoading, setRemoveStackLoading] = useState(false);
   const tokenModal = useModal();
+  const taskInspectModal = useModal();
 
   const fetchServices = useCallback(async () => {
     setLoadingServices(true);
@@ -242,6 +243,17 @@ const SwarmObservabilidadePage: React.FC = () => {
     }
   };
 
+  const handleTaskInspect = useCallback(async (taskId: string, serviceName: string) => {
+    const data = await apiPost('/api/docker/inspect', { type: 'task', name: taskId });
+    if (data.ok && data.parsed) {
+      taskInspectModal.open(`Inspect: task — ${serviceName} / ${truncate(taskId, 14)}`, data.parsed);
+    } else if (data.ok && data.output) {
+      taskInspectModal.open(`Inspect: task — ${serviceName} / ${truncate(taskId, 14)}`, data.output);
+    } else {
+      showError(data.error || 'Erro ao inspecionar task');
+    }
+  }, []);
+
   return (
     <div className="page animate-fade-in">
       <h2 className="page-title gradient-text">Observabilidade Swarm</h2>
@@ -374,6 +386,25 @@ const SwarmObservabilidadePage: React.FC = () => {
                 t.CurrentState || '-',
                 t.Node || '-',
               ])}
+              actions={[
+                (_row: React.ReactNode[], idx: number) => {
+                  const task = tasks[idx];
+                  if (!task) return null;
+                  const taskId = task.ID || '';
+                  const serviceName = task.ServiceName || '';
+                  if (!taskId) return null;
+                  return (
+                    <button
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-all duration-150 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20"
+                      onClick={() => handleTaskInspect(taskId, serviceName)}
+                      title="Inspecionar task"
+                    >
+                      <Eye size={11} />
+                      <span>Inspect</span>
+                    </button>
+                  );
+                },
+              ]}
             />
           </DockerCard>
 
@@ -452,6 +483,13 @@ const SwarmObservabilidadePage: React.FC = () => {
         title={tokenModal.title}
         jsonContent={tokenModal.jsonContent}
         onClose={tokenModal.close}
+      />
+
+      <InspectModal
+        isOpen={taskInspectModal.isOpen}
+        title={taskInspectModal.title}
+        jsonContent={taskInspectModal.jsonContent}
+        onClose={taskInspectModal.close}
       />
 
       <ConfirmModal
