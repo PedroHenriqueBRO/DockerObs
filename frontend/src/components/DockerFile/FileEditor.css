@@ -62,8 +62,6 @@
       rgba(147, 51, 234, 0.07) calc(2ch - 1px),
       rgba(147, 51, 234, 0.07) 2ch
     );
-  background-position: 16px 0;
-  background-repeat: repeat;
   border: none;
   padding: 16px;
   font-family: var(--font-mono);
