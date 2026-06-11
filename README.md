@@ -54,7 +54,8 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 | **Rota `/swarm`** | Renderiza SwarmPage única | **Redireciona** para `/swarm/observabilidade` |
 | **Tab no editor** | Focava o próximo elemento HTML | **Insere 2 espaços** + Shift+Tab remove 2 espaços |
 | **Sidebar** | 6 itens flat | 6 itens + **DockerSwarm expansível** (total 8 destinos navegáveis) |
-| **Páginas** | 6 páginas | **8 páginas** (nova SwarmObservabilidade + SwarmFiles) |
+|| **Páginas** | 6 páginas | **8 páginas** (nova SwarmObservabilidade + SwarmFiles) |
+|| **Build/Compose/Deploy streaming** | Eventos ignorados — sem feedback | **Streaming em tempo real** via Socket.IO (backend processa `docker build`, `compose up/down`, `stack deploy`) |
 
 | Aspecto | v2.1 | v2.2 |
 |---------|------|------|

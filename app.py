@@ -708,6 +708,108 @@ def handle_exec_command(data):
     thread.start()
 
 
+# ── Build, Compose e Deploy com Streaming ────────────────────────────────
+
+@socketio.on('build:start')
+def handle_build_start(data):
+    """Executa docker build com streaming de saída via build:output."""
+    section = data.get('section', 'dockerfile')
+    workdir = data.get('workdir', '')
+    tag = data.get('tag', '')
+    base = get_base_dir(section)
+    build_dir = safe_path(base, workdir) if workdir else base
+    if not build_dir:
+        emit('build:output', {'line': '❌ Invalid build directory', 'done': True, 'exit_code': 1})
+        return
+
+    cmd = ['docker', 'build', '.']
+    if tag:
+        cmd.extend(['-t', tag])
+
+    def run():
+        original_cwd = os.getcwd()
+        try:
+            os.chdir(build_dir)
+            docker_run_streaming(cmd, 'build:output', request.sid)
+        finally:
+            os.chdir(original_cwd)
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+
+
+@socketio.on('compose:up')
+def handle_compose_up(data):
+    """Executa docker compose -f <file> up com streaming via compose:output."""
+    file = data.get('file', '')
+    flags = data.get('flags', {})
+    base = get_base_dir('compose')
+    compose_path = safe_path(base, file)
+    if not compose_path:
+        emit('compose:output', {'line': '❌ Invalid compose file path', 'done': True, 'exit_code': 1})
+        return
+
+    cmd = ['docker', 'compose', '-f', compose_path, 'up']
+    if flags.get('d'):
+        cmd.append('-d')
+    if flags.get('build'):
+        cmd.append('--build')
+    if flags.get('force_recreate'):
+        cmd.append('--force-recreate')
+
+    thread = threading.Thread(
+        target=docker_run_streaming,
+        args=(cmd, 'compose:output', request.sid),
+        daemon=True
+    )
+    thread.start()
+
+
+@socketio.on('compose:down')
+def handle_compose_down(data):
+    """Executa docker compose -f <file> down com streaming via compose:output."""
+    file = data.get('file', '')
+    base = get_base_dir('compose')
+    compose_path = safe_path(base, file)
+    if not compose_path:
+        emit('compose:output', {'line': '❌ Invalid compose file path', 'done': True, 'exit_code': 1})
+        return
+
+    cmd = ['docker', 'compose', '-f', compose_path, 'down']
+
+    thread = threading.Thread(
+        target=docker_run_streaming,
+        args=(cmd, 'compose:output', request.sid),
+        daemon=True
+    )
+    thread.start()
+
+
+@socketio.on('deploy:start')
+def handle_deploy_start(data):
+    """Executa docker stack deploy -c <file> <stack_name> com streaming via deploy:output."""
+    file = data.get('file', '')
+    stack_name = data.get('stack_name', '')
+    if not stack_name:
+        emit('deploy:output', {'line': '❌ Stack name is required', 'done': True, 'exit_code': 1})
+        return
+
+    base = get_base_dir('swarm')
+    deploy_path = safe_path(base, file)
+    if not deploy_path:
+        emit('deploy:output', {'line': '❌ Invalid compose file path', 'done': True, 'exit_code': 1})
+        return
+
+    cmd = ['docker', 'stack', 'deploy', '-c', deploy_path, stack_name]
+
+    thread = threading.Thread(
+        target=docker_run_streaming,
+        args=(cmd, 'deploy:output', request.sid),
+        daemon=True
+    )
+    thread.start()
+
+
 # ── Socket.IO Events ────────────────────────────────────────────────────
 
 @socketio.on('connect')
