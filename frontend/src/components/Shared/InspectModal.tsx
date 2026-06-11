@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { X, Copy, Check } from 'lucide-react';
-import { useState } from 'react';
 import './InspectModal.css';
+import { showError } from './ToastContainer';
 
 interface InspectModalProps {
   isOpen: boolean;
@@ -15,15 +15,27 @@ const InspectModal: React.FC<InspectModalProps> = ({ isOpen, title, jsonContent,
 
   if (!isOpen) return null;
 
-  const handleCopy = async () => {
+  const handleCopy = useCallback(async () => {
     try {
-      await navigator.clipboard.writeText(jsonContent);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(jsonContent);
+      } else {
+        // Fallback para HTTP ou ambientes sem clipboard API
+        const textarea = document.createElement('textarea');
+        textarea.value = jsonContent;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setCopied(false), 2500);
     } catch {
-      // ignore
+      showError('Não foi possível copiar o conteúdo');
     }
-  };
+  }, [jsonContent]);
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -38,7 +50,7 @@ const InspectModal: React.FC<InspectModalProps> = ({ isOpen, title, jsonContent,
           <pre className="json-display">{jsonContent}</pre>
         </div>
         <div className="modal-footer">
-          <button className="btn-secondary" onClick={handleCopy}>
+          <button className={`btn-secondary ${copied ? 'btn-copied' : ''}`} onClick={handleCopy}>
             {copied ? <Check size={14} /> : <Copy size={14} />}
             <span>{copied ? 'Copiado!' : 'Copiar'}</span>
           </button>

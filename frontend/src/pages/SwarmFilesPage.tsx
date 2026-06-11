@@ -19,7 +19,13 @@ const SwarmFilesPage: React.FC = () => {
         <FileBrowser
           section="swarm"
           pwd={pwd}
-          onPwdChange={(p) => { setPwd(p); setRefreshKey((k) => k + 1); setCurrentFile(null); }}
+          onPwdChange={(p) => {
+            const segs = p.split('/').filter(Boolean);
+            const deduped = segs.filter((s, i) => i === 0 || s !== segs[i-1]);
+            setPwd(deduped.join('/'));
+            setRefreshKey((k) => k + 1);
+            setCurrentFile(null);
+          }}
           onFileSelect={handleFileSelect}
           refreshKey={refreshKey}
           selectedFileName={currentFile?.name}
