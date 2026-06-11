@@ -58,9 +58,9 @@
     repeating-linear-gradient(
       to right,
       transparent 0px,
-      transparent calc(2ch - 1px),
-      rgba(147, 51, 234, 0.07) calc(2ch - 1px),
-      rgba(147, 51, 234, 0.07) 2ch
+      transparent calc(1ch - 1px),
+      rgba(147, 51, 234, 0.08) calc(1ch - 1px),
+      rgba(147, 51, 234, 0.08) 1ch
     );
   border: none;
   padding: 16px;
