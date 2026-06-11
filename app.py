@@ -736,21 +736,30 @@ def handle_build_start(data):
     raw_context = data.get('context', '')
     base = get_base_dir(section)
 
-    # Resolve o diretório base do build (workdir ou context)
+    # workdir é sempre relativo à base (vem do filePath do editor)
     build_dir = safe_path(base, workdir) if workdir else base
     if not build_dir:
         emit('build:output', {'line': '❌ Invalid build directory', 'done': True, 'exit_code': 1})
         return
 
-    # Se context foi informado, resolve o path absoluto
-    context_dir = safe_path(base, raw_context) if raw_context else build_dir
-    if not context_dir:
-        emit('build:output', {'line': '❌ Invalid context path', 'done': True, 'exit_code': 1})
+    # Context: path absoluto (fora da base) ou relativo (resolvido contra a base)
+    if raw_context:
+        if raw_context.startswith('/'):
+            context_dir = raw_context  # path absoluto fora da base
+        else:
+            context_dir = safe_path(base, raw_context)
+    else:
+        context_dir = build_dir
+    if not context_dir or not os.path.isdir(context_dir):
+        emit('build:output', {'line': f'❌ Context directory not found: {context_dir}', 'done': True, 'exit_code': 1})
         return
 
     cmd = ['docker', 'build']
     if raw_dockerfile:
-        df_path = safe_path(context_dir, raw_dockerfile)
+        if raw_dockerfile.startswith('/'):
+            df_path = raw_dockerfile  # path absoluto
+        else:
+            df_path = safe_path(context_dir, raw_dockerfile)
         if df_path and os.path.isfile(df_path):
             cmd.extend(['-f', df_path])
         else:
