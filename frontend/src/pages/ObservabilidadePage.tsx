@@ -122,7 +122,8 @@ const ObservabilidadePage: React.FC = () => {
     (_row: any, idx: number) => {
       const item = items[idx];
       if (!item) return null;
-      const name = item.Names || (() => {
+      const name = type === 'image' ? (item.ID || '')
+        : item.Names || (() => {
         if (!item.Repository) return '';
         let ref = item.Repository;
         if (item.Tag && item.Tag !== '<none>') ref += `:${item.Tag}`;
