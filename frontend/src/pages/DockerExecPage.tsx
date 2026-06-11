@@ -15,11 +15,11 @@ const DockerExecPage: React.FC = () => {
   const [isDone, setIsDone] = useState(false);
   const [lines, setLines] = useState<string[]>([]);
 
-  // Monitorar estado de execução
+  // Monitorar estado de execução (só execLines, não execRawData — evitar re-render por chunk)
   useEffect(() => {
     setLines(execLines);
     setIsDone(execDoneRef.current);
-  }, [execLines, execRawData, execDoneRef]);
+  }, [execLines, execDoneRef]);
 
   // Fallback bash → sh (quando raw data finaliza com erro)
   useEffect(() => {

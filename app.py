@@ -196,13 +196,18 @@ _exec_lock = threading.Lock()
 
 
 def exec_worker(sid: str, container: str, shell: str):
-    """Mantém sessão docker exec -it com PTY real, lê stdout e emite via Socket.IO."""
+    """Mantém sessão docker exec -it com PTY real, lê stdout e emite via Socket.IO.
+
+    Usa buffer com flush a cada 30ms para evitar explosão de eventos Socket.IO
+    quando o output chega token a token (ex: CLI agents como Hermes).
+    """
     import pty as pty_mod
     import os as os_mod
     import select as select_mod
     import struct as struct_mod
     import fcntl as fcntl_mod
     import termios as termios_mod
+    import time as time_mod
 
     log.info('exec_worker iniciada para %s via %s (PTY)', container, shell)
     master_fd = None
@@ -222,27 +227,49 @@ def exec_worker(sid: str, container: str, shell: str):
                 exec_sessions[sid]['process'] = process
                 exec_sessions[sid]['master_fd'] = master_fd
 
-        # Leitura não-bloqueante do PTY — emite chunks raw para xterm.js
+        # Leitura não-bloqueante do PTY com buffer temporizado
+        # Evita emitir evento Socket.IO por caractere durante output de CLI agents
         def reader():
             nonlocal master_fd
+            buf = ''
+            last_flush = time_mod.time()
+            MIN_FLUSH_INTERVAL = 0.03  # 30ms — imperceptível ao olho humano
+            MAX_BUF_BEFORE_FLUSH = 1024
             try:
                 while True:
-                    r, _, _ = select_mod.select([master_fd], [], [], 0.3)
+                    r, _, _ = select_mod.select([master_fd], [], [], 0.05)
+                    now = time_mod.time()
                     if r:
                         data = os_mod.read(master_fd, 4096)
                         if not data:
                             break
-                        raw = data.decode('utf-8', errors='replace')
-                        if raw:
-                            socketio.emit('exec:output', {
-                                'data': raw, 'done': False,
-                            }, to=sid)
+                        buf += data.decode('utf-8', errors='replace')
+                        # Flush se acumulou suficiente OU passou o intervalo mínimo
+                        if len(buf) >= MAX_BUF_BEFORE_FLUSH or (now - last_flush) >= MIN_FLUSH_INTERVAL:
+                            if buf:
+                                socketio.emit('exec:output', {
+                                    'data': buf, 'done': False,
+                                }, to=sid)
+                                buf = ''
+                                last_flush = now
                     else:
+                        # Timeout do select — flush qualquer residual
+                        if buf and (now - last_flush) >= MIN_FLUSH_INTERVAL:
+                            socketio.emit('exec:output', {
+                                'data': buf, 'done': False,
+                            }, to=sid)
+                            buf = ''
+                            last_flush = now
                         if process is not None and process.poll() is not None:
                             break
             except (OSError, ValueError, TypeError):
                 pass
             finally:
+                # Flush residual antes de fechar
+                if buf:
+                    socketio.emit('exec:output', {
+                        'data': buf, 'done': False,
+                    }, to=sid)
                 try:
                     os_mod.close(master_fd)
                 except (OSError, TypeError):

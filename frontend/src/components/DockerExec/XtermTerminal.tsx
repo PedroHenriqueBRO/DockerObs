@@ -29,6 +29,9 @@ const XtermTerminal: React.FC<XtermTerminalProps> = ({
   const fitAddonRef = useRef<FitAddon | null>(null);
   const isDoneRef = useRef(isDone);
   isDoneRef.current = isDone;
+  // Evitar resize loop: rastreia últimas dimensões reportadas
+  const lastReportedDims = useRef({ cols: 0, rows: 0 });
+  const resizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /* ── Monta xterm.js ── */
   useEffect(() => {
@@ -103,24 +106,42 @@ const XtermTerminal: React.FC<XtermTerminalProps> = ({
     }
   }, [execRawData]);
 
-  /* ── Resize + reportar dimensões ao PTY ── */
+  /* ── Resize + reportar dimensões ao PTY com debounce ── */
   useEffect(() => {
     if (!fitAddonRef.current || !containerRef.current || !terminalRef.current) return;
+
+    const REPORT_INTERVAL = 150; // ms — evita enxurrada de exec:resize
+    let pendingDims = { cols: 0, rows: 0 };
+
+    const doReport = () => {
+      const { cols, rows } = pendingDims;
+      if (cols > 0 && rows > 0 &&
+          (cols !== lastReportedDims.current.cols || rows !== lastReportedDims.current.rows)) {
+        lastReportedDims.current = { cols, rows };
+        onResize(cols, rows);
+      }
+      resizeTimerRef.current = null;
+    };
 
     const observer = new ResizeObserver(() => {
       try {
         fitAddonRef.current?.fit();
-        // Reporta nova dimensão ao backend para o PTY saber o tamanho real
         const term = terminalRef.current;
         if (term?.cols && term?.rows) {
-          onResize(term.cols, term.rows);
+          pendingDims = { cols: term.cols, rows: term.rows };
+          // Debounce: só reporta depois que o container PARAR de redimensionar
+          if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current);
+          resizeTimerRef.current = setTimeout(doReport, REPORT_INTERVAL);
         }
       } catch {
         // ignora erros durante dispose
       }
     });
     observer.observe(containerRef.current);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current);
+    };
   }, [containerName, onResize]);
 
   /* ── Estado vazio ── */
