@@ -89,8 +89,7 @@ const FileEditor: React.FC<FileEditorProps> = ({ section, filePath, fileName, on
 
   const handleSwarmDeploy = () => {
     if (!stackName) { showError('Informe o nome do stack'); return; }
-    let file = composeFile;
-    if (flagC && !file && filePath) file = filePath;
+    let file = flagC && composeFile ? composeFile : filePath;
     if (!file) { showError('Informe o arquivo compose'); return; }
     if (!file.endsWith('.yml') && !file.endsWith('.yaml')) file += '.yml';
     emitDeploy({ file, stack_name: stackName });
