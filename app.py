@@ -567,7 +567,7 @@ def files_list():
                 'is_dir': os.path.isdir(full),
                 'size': os.path.getsize(full) if os.path.isfile(full) else 0,
             })
-        return jsonify({'ok': True, 'entries': entries, 'pwd': os.path.relpath(target, base)})
+        return jsonify({'ok': True, 'entries': entries, 'pwd': os.path.relpath(target, base), 'base_path': target})
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)})
 

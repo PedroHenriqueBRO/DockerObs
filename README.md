@@ -3,8 +3,8 @@
   <img alt="DockerObs" src="https://img.shields.io/badge/status-active-1d4ed8?style=for-the-badge&logo=docker&logoColor=white">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.2-9333ea?style=for-the-badge">
-  <img alt="v2.2" src="https://img.shields.io/badge/version-v2.2-2563eb?style=for-the-badge">
+  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.4-9333ea?style=for-the-badge">
+  <img alt="v2.4" src="https://img.shields.io/badge/version-v2.4-2563eb?style=for-the-badge">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/license-MIT-7e22ce?style=for-the-badge">
@@ -55,6 +55,8 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 | **Guias de indentação** | Linhas a cada 2ch — espaçamento grande e desalinhado | Linhas a cada **1ch** com `background-position` removido — espaçamento uniforme por caractere |
 | **Layout FileBrowser** | Wrapper `.file-browser` perdida na refatoração — layout quebrado em 3 colunas | Restaurada wrapper — layout flex correto |
 | **Remoção de imagem** | Por nome `repo:tag@digest` — falhava com `<none>` e formato inválido | Por **ID** da imagem — `docker image rm <id>`, sem burocracia de referência |
+| **Path absoluto no FileBrowser** | Apenas path relativo (`/subdir`) | Path **absoluto completo** (`/root/DockerObsRoot/DockerSwarm/subdir`) — clicável para copiar |
+| **Versão no Footer** | v2.2 (desatualizada) | **v2.4** — sincronizada com a documentação |
 
 ### v2.3 (11/06/2026) — Sub-seções Swarm + Tab no Editor
 

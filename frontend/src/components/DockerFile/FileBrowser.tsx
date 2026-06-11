@@ -35,12 +35,14 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
   const [newFile, setNewFile] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<{ name: string; isDir: boolean } | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [basePath, setBasePath] = useState('');
 
   const loadList = useCallback(async () => {
     setLoading(true);
     const data = await apiGet(`/api/files/list?section=${section}&path=${encodeURIComponent(pwd)}`);
     if (data.ok && data.entries) {
       setEntries(data.entries);
+      if (data.base_path) setBasePath(data.base_path);
     } else {
       setEntries([]);
     }
@@ -103,9 +105,20 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
   return (
     <>
       <div className="file-browser">
-        <div className="file-pwd">
+        <div className="file-pwd" title="Clique para copiar">
         <ChevronRight size={12} />
-        <span>/{(pwd || '')}</span>
+        <span
+          className="file-pwd-path"
+          onClick={(e) => {
+            const sel = window.getSelection();
+            const range = document.createRange();
+            range.selectNodeContents(e.currentTarget);
+            sel?.removeAllRanges();
+            sel?.addRange(range);
+          }}
+        >
+          {basePath ? `${basePath}/${pwd}` : `/{(pwd || '')}`}
+        </span>
       </div>
 
       <div className="file-list">
