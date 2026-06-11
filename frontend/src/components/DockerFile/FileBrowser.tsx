@@ -66,6 +66,8 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
       }
       onPwdChange(newPath);
     } else {
+      const lastSegment = pwd.split('/').filter(Boolean).pop();
+      if (lastSegment === name) return; // já está nesta pasta
       onPwdChange(pwd ? `${pwd}/${name}` : name);
     }
   };
