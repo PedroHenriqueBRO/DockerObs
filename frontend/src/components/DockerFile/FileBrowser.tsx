@@ -41,9 +41,13 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [basePath, setBasePath] = useState('');
 
+  // Remove segmentos consecutivos duplicados do pwd (rede de segurança)
+  const cleanPwd = pwd.split('/').filter((s, i, arr) => i === 0 || s !== arr[i-1]).join('/');
+
   const loadList = useCallback(async () => {
     setLoading(true);
-    const data = await apiGet(`/api/files/list?section=${section}&path=${encodeURIComponent(pwd)}`);
+    const apiPwd = pwd.split('/').filter((s, i, arr) => i === 0 || s !== arr[i-1]).join('/');
+    const data = await apiGet(`/api/files/list?section=${section}&path=${encodeURIComponent(apiPwd)}`);
     if (data.ok && data.entries) {
       setEntries(data.entries);
       if (data.base_path) setBasePath(data.base_path);
@@ -57,7 +61,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
 
   const navigateDir = async (name: string) => {
     if (name === '..') {
-      const parts = pwd.split('/').filter(Boolean);
+      const parts = cleanPwd.split('/').filter(Boolean);
       parts.pop();
       const newPath = parts.join('/');
       if (newPath.startsWith('..')) {
@@ -66,15 +70,15 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
       }
       onPwdChange(newPath);
     } else {
-      const lastSegment = pwd.split('/').filter(Boolean).pop();
+      const lastSegment = cleanPwd.split('/').filter(Boolean).pop();
       if (lastSegment === name) return; // já está nesta pasta
-      onPwdChange(pwd ? `${pwd}/${name}` : name);
+      onPwdChange(cleanPwd ? `${cleanPwd}/${name}` : name);
     }
   };
 
   const handleCreateFolder = async () => {
     if (!newFolder.trim()) { showError('Digite um nome para a pasta'); return; }
-    const path = pwd ? `${pwd}/${newFolder.trim()}` : newFolder.trim();
+    const path = cleanPwd ? `${cleanPwd}/${newFolder.trim()}` : newFolder.trim();
     const res = await apiPost('/api/files/mkdir', { section, path });
     if (res.ok) { showSuccess(`Pasta "${newFolder}" criada`); setNewFolder(''); loadList(); }
     else { showError(`Erro: ${res.error}`); }
@@ -83,7 +87,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
   const handleCreateFile = async () => {
     let name = newFile.trim();
     if (!name) name = 'Dockerfile';
-    const path = pwd ? `${pwd}/${name}` : name;
+    const path = cleanPwd ? `${cleanPwd}/${name}` : name;
     const res = await apiPost('/api/files/create', { section, path, template: 'dockerfile' });
     if (res.ok) { showSuccess(`"${name}" criado`); setNewFile(''); loadList(); onFileSelect(path, name); }
     else { showError(`Erro: ${res.error}`); }
@@ -97,7 +101,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
     if (!deleteTarget) return;
     setDeleteLoading(true);
     const { name, isDir } = deleteTarget;
-    const fullPath = pwd ? `${pwd}/${name}` : name;
+    const fullPath = cleanPwd ? `${cleanPwd}/${name}` : name;
     setDeleteTarget(null);
     const res = await apiPost('/api/files/remove', { section, path: fullPath, recursive: isDir });
     setDeleteLoading(false);
@@ -123,7 +127,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
             sel?.addRange(range);
           }}
         >
-          {basePath ? `${basePath}/${pwd}${selectedFileName ? `/${selectedFileName}` : ''}` : `/${pwd || ''}`}
+          {basePath ? `${basePath}/${cleanPwd}${selectedFileName ? `/${selectedFileName}` : ''}` : `/${cleanPwd || ''}`}
         </span>
       </div>
 
