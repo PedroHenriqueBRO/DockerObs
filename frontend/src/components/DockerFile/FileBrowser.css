@@ -33,24 +33,32 @@
 .file-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  cursor: pointer;
-  font-size: 13px;
+  padding: 4px 14px 4px 14px;
   transition: all 0.1s ease;
-  border-left: 2px solid transparent;
-  position: relative;
+  gap: 4px;
 }
 
 .file-item:hover {
   background: rgba(255, 255, 255, 0.04);
 }
 
-.dir-item {
+.file-item-click {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  padding: 3px 0;
+  cursor: pointer;
+  font-size: 13px;
+  border-left: 2px solid transparent;
+  min-width: 0;
+}
+
+.dir-item .file-item-click {
   color: var(--purple-400);
 }
 
-.file-item-entry {
+.file-item-entry .file-item-click {
   color: var(--text);
 }
 
@@ -71,19 +79,30 @@
   white-space: nowrap;
 }
 
-.file-rm-icon {
-  color: var(--danger);
+/* ── Remove Button ──────────────────────────────── */
+.file-item-rm {
+  background: none;
+  border: none;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: all 0.15s ease;
   flex-shrink: 0;
+}
+
+.file-item:hover .file-item-rm {
   opacity: 0.7;
 }
 
-.file-item.rm-active {
-  border-left-color: var(--danger);
-  background: rgba(239, 68, 68, 0.04);
-}
-
-.file-item.rm-active:hover {
+.file-item-rm:hover {
+  color: var(--danger);
   background: rgba(239, 68, 68, 0.1);
+  opacity: 1 !important;
 }
 
 .file-loading,
@@ -148,38 +167,4 @@
   background: rgba(255,255,255,0.06);
   border-color: var(--purple-400);
   color: var(--purple-400);
-}
-
-.rm-row {
-  justify-content: flex-end;
-}
-
-.rm-toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: rgba(239, 68, 68, 0.04);
-  transition: all 0.15s ease;
-  user-select: none;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--danger);
-  font-family: var(--font-mono);
-  letter-spacing: 0.3px;
-}
-
-.rm-toggle:hover {
-  border-color: var(--danger);
-  background: rgba(239, 68, 68, 0.1);
-}
-
-.rm-toggle input[type="checkbox"] {
-  accent-color: var(--danger);
-  width: 14px;
-  height: 14px;
-  cursor: pointer;
 }

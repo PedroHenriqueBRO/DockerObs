@@ -34,7 +34,6 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
 }) => {
   const [entries, setEntries] = useState<FileEntry[]>([]);
   const [loading, setLoading] = useState(false);
-  const [rmMode, setRmMode] = useState(false);
   const [newFolder, setNewFolder] = useState('');
   const [newFile, setNewFile] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<{ name: string; isDir: boolean } | null>(null);
@@ -134,25 +133,33 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
       <div className="file-list">
         {loading && <div className="file-loading">Carregando...</div>}
         {!loading && cleanPwd && (
-          <div className="file-item dir-item" onClick={() => { navigateDir('..'); onFileDeselect?.(); }}>
-            <ChevronRight size={14} className="file-icon-dir" />
-            <span className="file-name">..</span>
+          <div className="file-item dir-item">
+            <div className="file-item-click" onClick={() => { navigateDir('..'); onFileDeselect?.(); }}>
+              <ChevronRight size={14} className="file-icon-dir" />
+              <span className="file-name">..</span>
+            </div>
           </div>
         )}
         {dirs.map((d) => (
-          <div key={d.name} className={`file-item dir-item ${rmMode ? 'rm-active' : ''}`}
-            onClick={() => rmMode ? handleDeleteClick(d.name, true) : (navigateDir(d.name), onFileDeselect?.())}>
-            <Folder size={14} className="file-icon-dir" />
-            <span className="file-name">{d.name}</span>
-            {rmMode && <Trash2 size={12} className="file-rm-icon" />}
+          <div key={d.name} className="file-item dir-item">
+            <div className="file-item-click" onClick={() => { navigateDir(d.name); onFileDeselect?.(); }}>
+              <Folder size={14} className="file-icon-dir" />
+              <span className="file-name">{d.name}</span>
+            </div>
+            <button className="file-item-rm" onClick={() => handleDeleteClick(d.name, true)} title="Excluir pasta">
+              <Trash2 size={12} />
+            </button>
           </div>
         ))}
         {files.map((f) => (
-          <div key={f.name} className={`file-item file-item-entry ${rmMode ? 'rm-active' : ''}`}
-            onClick={() => rmMode ? handleDeleteClick(f.name, false) : onFileSelect(cleanPwd ? `${cleanPwd}/${f.name}` : f.name, f.name)}>
-            <FileCode size={14} className="file-icon-file" />
-            <span className="file-name">{f.name}</span>
-            {rmMode && <Trash2 size={12} className="file-rm-icon" />}
+          <div key={f.name} className="file-item file-item-entry">
+            <div className="file-item-click" onClick={() => onFileSelect(cleanPwd ? `${cleanPwd}/${f.name}` : f.name, f.name)}>
+              <FileCode size={14} className="file-icon-file" />
+              <span className="file-name">{f.name}</span>
+            </div>
+            <button className="file-item-rm" onClick={() => handleDeleteClick(f.name, false)} title="Excluir arquivo">
+              <Trash2 size={12} />
+            </button>
           </div>
         ))}
         {!loading && entries.length === 0 && (
@@ -186,13 +193,6 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
           <button className="file-btn" onClick={handleCreateFile} title="Criar arquivo">
             <FilePlus size={14} />
           </button>
-        </div>
-        <div className="file-action-row rm-row">
-          <label className="rm-toggle">
-            <input type="checkbox" checked={rmMode} onChange={() => setRmMode(!rmMode)} />
-            <Trash2 size={12} />
-            <span>-rm</span>
-          </label>
         </div>
       </div>
       </div>
