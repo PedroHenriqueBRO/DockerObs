@@ -56,7 +56,8 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 | **Layout FileBrowser** | Wrapper `.file-browser` perdida na refatoração — layout quebrado em 3 colunas | Restaurada wrapper — layout flex correto |
 | **Remoção de imagem** | Por nome `repo:tag@digest` — falhava com `<none>` e formato inválido | Por **ID** da imagem — `docker image rm <id>`, sem burocracia de referência |
 | **Path absoluto no FileBrowser** | Apenas path relativo (`/subdir`) | Path **absoluto completo** (`/root/DockerObsRoot/DockerSwarm/subdir`) — clicável para copiar |
-| **Versão no Footer** | v2.2 (desatualizada) | **v2.4** — sincronizada com a documentação |
+|| **Versão no Footer** | v2.2 (desatualizada) | **v2.4** — sincronizada com a documentação |
+|| **Build flags** | Apenas `-t` (tag) com input | `-t`, `-f` (Dockerfile path) + **Context** (caminho do contexto de build) — para Dockerfile em path diferente do contexto |
 
 ### v2.3 (11/06/2026) — Sub-seções Swarm + Tab no Editor
 

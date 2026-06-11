@@ -206,7 +206,7 @@ export function useSocket() {
     socketRef.current?.emit('exec:command', { container, command });
   }, []);
 
-  const emitBuild = (data: { section: string; workdir: string; tag: string }) => {
+  const emitBuild = (data: { section: string; workdir: string; tag: string; dockerfile?: string; context?: string }) => {
     setBuildOutput(null);
     useDockerStore.getState().setBuildOutput(null);
     socketRef.current?.emit('build:start', data);

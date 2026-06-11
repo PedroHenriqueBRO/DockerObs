@@ -732,20 +732,39 @@ def handle_build_start(data):
     section = data.get('section', 'dockerfile')
     workdir = data.get('workdir', '')
     tag = data.get('tag', '')
+    raw_dockerfile = data.get('dockerfile', '')
+    raw_context = data.get('context', '')
     base = get_base_dir(section)
+
+    # Resolve o diretório base do build (workdir ou context)
     build_dir = safe_path(base, workdir) if workdir else base
     if not build_dir:
         emit('build:output', {'line': '❌ Invalid build directory', 'done': True, 'exit_code': 1})
         return
 
-    cmd = ['docker', 'build', '.']
+    # Se context foi informado, resolve o path absoluto
+    context_dir = safe_path(base, raw_context) if raw_context else build_dir
+    if not context_dir:
+        emit('build:output', {'line': '❌ Invalid context path', 'done': True, 'exit_code': 1})
+        return
+
+    cmd = ['docker', 'build']
+    if raw_dockerfile:
+        # -f relativo ao context_dir, ou path absoluto
+        df_path = safe_path(context_dir, raw_dockerfile) if '/' in raw_dockerfile else raw_dockerfile
+        if df_path and os.path.isfile(df_path):
+            cmd.extend(['-f', df_path])
+        else:
+            emit('build:output', {'line': f'❌ Dockerfile not found: {df_path}', 'done': True, 'exit_code': 1})
+            return
     if tag:
         cmd.extend(['-t', tag])
+    cmd.append('.')
 
     def run():
         original_cwd = os.getcwd()
         try:
-            os.chdir(build_dir)
+            os.chdir(context_dir)
             docker_run_streaming(cmd, 'build:output', request.sid)
         finally:
             os.chdir(original_cwd)
