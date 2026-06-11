@@ -41,9 +41,20 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 
 ---
 
-## O Que Mudou — v1.0 → v2.2
+## O Que Mudou — v1.0 → v2.3
 
-### v2.2 (10/06/2026) — Confirmação Visual + Bordas Visíveis
+### v2.3 (11/06/2026) — Sub-seções Swarm + Tab no Editor
+
+| Aspecto | Antes | Agora |
+|---------|-------|-------|
+| **Sidebar DockerSwarm** | Item flat único | **Expansível** com ▶/▼ — dois sub-itens: Observabilidade Swarm + Swarm Files |
+| **Página Swarm** | Única página com observabilidade + files lado a lado | **Duas páginas dedicadas**: `/swarm/observabilidade` e `/swarm/files` |
+| **Observabilidade Swarm** | Comprimida em `max-height: 40vh` | **Página cheia** sem limite de altura |
+| **Swarm Files** | Metade da página Swarm | **Tela cheia** igual DockerFile/Compose |
+| **Rota `/swarm`** | Renderiza SwarmPage única | **Redireciona** para `/swarm/observabilidade` |
+| **Tab no editor** | Focava o próximo elemento HTML | **Insere 2 espaços** + Shift+Tab remove 2 espaços |
+| **Sidebar** | 6 itens flat | 6 itens + **DockerSwarm expansível** (total 8 destinos navegáveis) |
+| **Páginas** | 6 páginas | **8 páginas** (nova SwarmObservabilidade + SwarmFiles) |
 
 | Aspecto | v2.1 | v2.2 |
 |---------|------|------|
@@ -158,14 +169,21 @@ Migração de HTML vanilla para React 18 + TypeScript + Vite.
 
 ### 🌐 Gerenciamento Swarm
 
+O DockerSwarm foi dividido em **duas sub-seções** na sidebar:
+
+**📊 Observabilidade Swarm** (`/swarm/observabilidade`):
 - **Swarm Init** com um clique
+- **Leave Swarm** com modal de confirmação
 - `docker node ls` com **Promote/Demote** por botão na linha
 - **Worker Token** e **Manager Token** — modal com comando `join-token`
 - `docker service ls` com **nome clicável** → modal de ações (scale + update-image)
 - `docker service ps` com tasks de todos os serviços
-- **Stack deploy** com `-c` e nome do stack
 - Busca de `docker stack services`
-- Navegador e editor de arquivos Swarm
+
+**📝 Swarm Files** (`/swarm/files`):
+- Navegador e editor de arquivos Swarm em **tela cheia** (igual DockerFile/Compose)
+- **Stack deploy** com `-c` e nome do stack
+- Editor com auto-save e Tab com **inserção de 2 espaços**
 
 ### 🖥️ Docker Exec — Terminal Interativo (xterm.js)
 
@@ -269,8 +287,9 @@ dockerobs/
         │   ├── DockerExec/  # ContainerExecList, ExecTerminal, XtermTerminal
         │   └── Observabilidade/ # DockerCard, DockerTable, StatsLiveCard,
         │                        # ActionButtons, HtopTerminal
-        ├── pages/           # 6 páginas (Observabilidade, DockerFile, Compose,
-        │                    #    Swarm, ContainerLogs, DockerExec)
+        ├── pages/           # 8 páginas (Observabilidade, DockerFile, Compose,
+        │                    #    SwarmObservabilidade, SwarmFiles,
+        │                    #    ContainerLogs, DockerExec)
         ├── store/           # Vanilla store (estado global)
         └── utils/           # Formatters, constantes
 ```

@@ -82,7 +82,8 @@ dockerobs/
 │           ├── ObservabilidadePage.tsx
 │           ├── DockerFilePage.tsx
 │           ├── ComposePage.tsx
-│           └── SwarmPage.tsx
+│           ├── SwarmObservabilidadePage.tsx
+│           └── SwarmFilesPage.tsx
 ├── docs/
 │   ├── README.md             # Este arquivo
 │   ├── SECAO1-OBSERVABILIDADE.md
@@ -118,7 +119,7 @@ As seguintes pastas são criadas automaticamente:
 | **Observabilidade Geral** | docker ps, container ls -a, image ls, volume ls, network ls, stats em tempo real, start/stop/remove/inspect |
 | **DockerFile** | Navegador de arquivos, editor com auto-save, build com flags -t e -f, log streaming via Socket.IO |
 | **DockerCompose** | Navegador de compose, editor, up/down com flags (-d, --build, --force-recreate) |
-| **DockerSwarm** | Navegador swarm, swarm init, node ls (promote/demote), join-token (worker/manager), service ls (scale/update-image), service ps, stack deploy, stack services |
+|| **DockerSwarm** | Dividido em 2 sub-seções:<br>**Observabilidade Swarm:** swarm init, leave, node ls (promote/demote), join-token, service ls (scale/update-image), service ps, stack services<br>**Swarm Files:** navegador swarm, editor com auto-save e Tab, stack deploy |
 
 ## Stack Tecnológica
 

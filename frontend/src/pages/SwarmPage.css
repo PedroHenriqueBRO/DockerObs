@@ -15,8 +15,6 @@
   backdrop-filter: blur(8px);
   box-shadow: var(--shadow-sm);
   flex-shrink: 0;
-  max-height: 40vh;
-  overflow-y: auto;
 }
 
 .swarm-section-title {

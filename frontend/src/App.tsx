@@ -6,7 +6,8 @@ import CommandPalette from './components/Shared/CommandPalette';
 import ObservabilidadePage from './pages/ObservabilidadePage';
 import DockerFilePage from './pages/DockerFilePage';
 import ComposePage from './pages/ComposePage';
-import SwarmPage from './pages/SwarmPage';
+import SwarmObservabilidadePage from './pages/SwarmObservabilidadePage';
+import SwarmFilesPage from './pages/SwarmFilesPage';
 import ContainerLogsPage from './pages/ContainerLogsPage';
 import DockerExecPage from './pages/DockerExecPage';
 import ToastContainer from './components/Shared/ToastContainer';
@@ -66,11 +67,20 @@ const AppContent: React.FC = () => {
                 </PageWrapper>
               }
             />
+            <Route path="/swarm" element={<Navigate to="/swarm/observabilidade" replace />} />
             <Route
-              path="/swarm"
+              path="/swarm/observabilidade"
               element={
                 <PageWrapper>
-                  <SwarmPage />
+                  <SwarmObservabilidadePage />
+                </PageWrapper>
+              }
+            />
+            <Route
+              path="/swarm/files"
+              element={
+                <PageWrapper>
+                  <SwarmFilesPage />
                 </PageWrapper>
               }
             />

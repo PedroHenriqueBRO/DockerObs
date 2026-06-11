@@ -110,6 +110,40 @@ const FileEditor: React.FC<FileEditorProps> = ({ section, filePath, fileName, on
         className="code-editor"
         value={content}
         onChange={(e) => handleChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            const textarea = e.currentTarget;
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+
+            // Shift+Tab: remove 2 spaces before cursor (de-indent)
+            if (e.shiftKey) {
+              const before = content.substring(0, start);
+              if (before.endsWith('  ')) {
+                const newVal = before.slice(0, -2) + content.substring(end);
+                setContent(newVal);
+                setSaveStatus('✎ Editando...');
+                requestAnimationFrame(() => {
+                  textarea.selectionStart = textarea.selectionEnd = start - 2;
+                });
+                if (saveTimer.current) clearTimeout(saveTimer.current);
+                saveTimer.current = setTimeout(() => handleSave(newVal), SAVE_DELAY);
+              }
+              return;
+            }
+
+            // Tab: insert 2 spaces
+            const newVal = content.substring(0, start) + '  ' + content.substring(end);
+            setContent(newVal);
+            setSaveStatus('✎ Editando...');
+            requestAnimationFrame(() => {
+              textarea.selectionStart = textarea.selectionEnd = start + 2;
+            });
+            if (saveTimer.current) clearTimeout(saveTimer.current);
+            saveTimer.current = setTimeout(() => handleSave(newVal), SAVE_DELAY);
+          }
+        }}
         spellCheck={false}
       />
 
