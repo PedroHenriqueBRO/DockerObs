@@ -102,7 +102,8 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
 
   return (
     <>
-      <div className="file-pwd">
+      <div className="file-browser">
+        <div className="file-pwd">
         <ChevronRight size={12} />
         <span>/{(pwd || '')}</span>
       </div>
@@ -170,6 +171,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
             <span>-rm</span>
           </label>
         </div>
+      </div>
       </div>
 
       <ConfirmModal
