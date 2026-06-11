@@ -716,9 +716,10 @@ def handle_exec_command(data):
     if not container or not command:
         emit('exec:output', {'data': '❌ Container and command required\r\n', 'done': True})
         return
+    sid = request.sid
     thread = threading.Thread(
         target=docker_run_streaming,
-        args=(['docker', 'exec', container] + shlex.split(command), 'exec:output', request.sid),
+        args=(['docker', 'exec', container] + shlex.split(command), 'exec:output', sid),
         daemon=True
     )
     thread.start()
