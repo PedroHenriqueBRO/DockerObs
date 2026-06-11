@@ -133,7 +133,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
 
       <div className="file-list">
         {loading && <div className="file-loading">Carregando...</div>}
-        {!loading && pwd && (
+        {!loading && cleanPwd && (
           <div className="file-item dir-item" onClick={() => { navigateDir('..'); onFileDeselect?.(); }}>
             <ChevronRight size={14} className="file-icon-dir" />
             <span className="file-name">..</span>
@@ -149,7 +149,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
         ))}
         {files.map((f) => (
           <div key={f.name} className={`file-item file-item-entry ${rmMode ? 'rm-active' : ''}`}
-            onClick={() => rmMode ? handleDeleteClick(f.name, false) : onFileSelect(pwd ? `${pwd}/${f.name}` : f.name, f.name)}>
+            onClick={() => rmMode ? handleDeleteClick(f.name, false) : onFileSelect(cleanPwd ? `${cleanPwd}/${f.name}` : f.name, f.name)}>
             <FileCode size={14} className="file-icon-file" />
             <span className="file-name">{f.name}</span>
             {rmMode && <Trash2 size={12} className="file-rm-icon" />}
