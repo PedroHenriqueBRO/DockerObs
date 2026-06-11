@@ -122,7 +122,12 @@ const ObservabilidadePage: React.FC = () => {
     (_row: any, idx: number) => {
       const item = items[idx];
       if (!item) return null;
-      const name = item.Names || (item.Repository ? `${item.Repository}:${item.Tag}` : '') || item.Name || item.ID || '';
+      const name = item.Names || (() => {
+        if (!item.Repository) return '';
+        if (item.Tag && item.Tag !== '<none>') return `${item.Repository}:${item.Tag}`;
+        if (item.Digest) return `${item.Repository}@${item.Digest}`;
+        return item.Repository;
+      })() || item.Name || item.ID || '';
       const status = item.State || item.status || '';
       return (
         <ActionButtons

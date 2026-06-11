@@ -16,6 +16,7 @@ export interface DockerImage {
   ID?: string;
   Repository?: string;
   Tag?: string;
+  Digest?: string;
   Size?: string;
   CreatedAt?: string;
 }
