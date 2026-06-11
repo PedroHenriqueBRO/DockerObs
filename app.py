@@ -750,8 +750,7 @@ def handle_build_start(data):
 
     cmd = ['docker', 'build']
     if raw_dockerfile:
-        # -f relativo ao context_dir, ou path absoluto
-        df_path = safe_path(context_dir, raw_dockerfile) if '/' in raw_dockerfile else raw_dockerfile
+        df_path = safe_path(context_dir, raw_dockerfile)
         if df_path and os.path.isfile(df_path):
             cmd.extend(['-f', df_path])
         else:
