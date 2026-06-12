@@ -3,8 +3,8 @@
   <img alt="DockerObs" src="https://img.shields.io/badge/status-active-1d4ed8?style=for-the-badge&logo=docker&logoColor=white">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.6-9333ea?style=for-the-badge">
-  <img alt="v2.6" src="https://img.shields.io/badge/version-v2.6-2563eb?style=for-the-badge">
+  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.7-9333ea?style=for-the-badge">
+  <img alt="v2.7" src="https://img.shields.io/badge/version-v2.7-2563eb?style=for-the-badge">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/license-MIT-7e22ce?style=for-the-badge">
@@ -41,7 +41,18 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 
 ---
 
-## O Que Mudou — v1.0 → v2.6
+## O Que Mudou — v1.0 → v2.7
+
+### v2.7 (12/06/2026) — Filtro nos Container Logs
+
+| Aspecto | Antes | Agora |
+|---------|-------|-------|
+| **Visualizar logs** | Lista bruta de 100 linhas | **Caixa de pesquisa** que filtra em tempo real — digite `ERROR`, `WARNING` ou qualquer termo |
+| **Highlight** | Nenhum | Termo pesquisado destacado em **âmbar** nas linhas correspondentes |
+| **Contagem** | `(100 linhas)` | `(4/100 linhas)` quando filtro ativo — mostra filtradas/total |
+| **Estado vazio de filtro** | Lista vazia genérica | Mensagem: "Nenhuma linha contém 'X'" |
+| **Limpar filtro** | Só recarregando | Botão **X** na barra de pesquisa ou tecla Escape |
+| **Reset ao trocar** | Filtro permanecia | Filtro **resetado automaticamente** ao selecionar outro container |
 
 ### v2.6 (11/06/2026) — Seletor de Imagens com Aviso de Repositório
 
