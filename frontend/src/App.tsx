@@ -7,6 +7,7 @@ import ObservabilidadePage from './pages/ObservabilidadePage';
 import DockerFilePage from './pages/DockerFilePage';
 import ComposePage from './pages/ComposePage';
 import SwarmObservabilidadePage from './pages/SwarmObservabilidadePage';
+import SwarmTopologiaPage from './pages/SwarmTopologiaPage';
 import SwarmFilesPage from './pages/SwarmFilesPage';
 import ContainerLogsPage from './pages/ContainerLogsPage';
 import DockerExecPage from './pages/DockerExecPage';
@@ -81,6 +82,14 @@ const AppContent: React.FC = () => {
               element={
                 <PageWrapper>
                   <SwarmFilesPage />
+                </PageWrapper>
+              }
+            />
+            <Route
+              path="/swarm/topologia"
+              element={
+                <PageWrapper>
+                  <SwarmTopologiaPage />
                 </PageWrapper>
               }
             />

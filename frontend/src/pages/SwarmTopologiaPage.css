@@ -1,0 +1,429 @@
+/* ── Topologia Swarm ─────────────────────────── */
+.topologia-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  flex: 1;
+  min-height: 0;
+}
+
+.topologia-section-title {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+}
+
+/* ── Info bar ───────────────────────────────── */
+.topologia-info-bar {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.topologia-info-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: rgba(0, 0, 0, 0.15);
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(147, 51, 234, 0.06);
+}
+
+.topologia-info-item .info-value {
+  font-weight: 600;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── Cluster Grid ───────────────────────────── */
+.cluster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 16px;
+}
+
+.node-card {
+  background: rgba(23, 23, 30, 0.7);
+  border: 1px solid rgba(147, 51, 234, 0.12);
+  border-radius: 12px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.4), 0 0 0 1px rgba(147,51,234,0.06);
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+.node-card:hover {
+  border-color: rgba(147, 51, 234, 0.25);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(147,51,234,0.15);
+}
+
+.node-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: rgba(0, 0, 0, 0.2);
+  border-bottom: 1px solid rgba(147, 51, 234, 0.08);
+}
+
+.node-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.node-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.node-icon.manager {
+  background: rgba(168, 85, 247, 0.15);
+  color: #a855f7;
+}
+
+.node-icon.worker {
+  background: rgba(34, 211, 238, 0.15);
+  color: #22d3ee;
+}
+
+.node-icon.leader {
+  background: rgba(250, 204, 21, 0.15);
+  color: #facc15;
+}
+
+.node-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f1f5f9;
+}
+
+.node-badge {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.node-badge.leader {
+  background: rgba(250, 204, 21, 0.15);
+  color: #facc15;
+  border: 1px solid rgba(250, 204, 21, 0.2);
+}
+
+.node-badge.reachable {
+  background: rgba(168, 85, 247, 0.15);
+  color: #a855f7;
+  border: 1px solid rgba(168, 85, 247, 0.2);
+}
+
+.node-badge.worker-badge {
+  background: rgba(34, 211, 238, 0.1);
+  color: #22d3ee;
+  border: 1px solid rgba(34, 211, 238, 0.15);
+}
+
+.node-badge.drain {
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.node-status-text {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.node-services {
+  padding: 12px 16px;
+}
+
+/* ── Service inside node ─────────────────────── */
+.node-service {
+  background: rgba(0, 0, 0, 0.15);
+  border: 1px solid rgba(147, 51, 234, 0.06);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  transition: all 0.15s ease;
+}
+
+.node-service:last-child {
+  margin-bottom: 0;
+}
+
+.node-service:hover {
+  background: rgba(0, 0, 0, 0.25);
+  border-color: rgba(147, 51, 234, 0.15);
+}
+
+.service-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+
+.service-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.service-color-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.service-name-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: #e2e8f0;
+}
+
+.service-image-text {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+  margin-left: 4px;
+}
+
+.service-replicas-count {
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: rgba(0,0,0,0.2);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* ── Replicas (expandable) ───────────────────── */
+.service-replicas {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(147, 51, 234, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.replica-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.replica-item .replica-id {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-muted);
+  flex: 1;
+}
+
+.replica-item .replica-state {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.replica-state.running { color: #4ade80; }
+.replica-state.pending { color: #facc15; }
+.replica-state.failed  { color: #f87171; }
+.replica-state.shutdown { color: #64748b; }
+
+/* ── Overlay Section ─────────────────────────── */
+.overlay-section {
+  background: rgba(23, 23, 30, 0.7);
+  border: 1px solid rgba(147, 51, 234, 0.12);
+  border-radius: 12px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.4), 0 0 0 1px rgba(147,51,234,0.06);
+  padding: 16px;
+}
+
+.overlay-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.overlay-header h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: #c084fc;
+}
+
+.overlay-header .overlay-subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ── Overlay / Routing Mesh Diagram ──────────── */
+.overlay-diagram-container {
+  margin-bottom: 24px;
+}
+
+.overlay-diagram-svg-container {
+  background: rgba(0, 0, 0, 0.15);
+  border: 1px solid rgba(147, 51, 234, 0.06);
+  border-radius: 8px;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+.overlay-diagram-svg-container svg {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}
+
+.overlay-diagram-caption {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 8px;
+}
+
+/* ── Network cards ───────────────────────────── */
+.network-card-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.network-card {
+  background: rgba(0, 0, 0, 0.15);
+  border: 1px solid rgba(147, 51, 234, 0.08);
+  border-radius: 8px;
+  padding: 12px 14px;
+  transition: all 0.15s ease;
+}
+
+.network-card:hover {
+  border-color: rgba(251, 146, 60, 0.25);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.network-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.network-card-header .network-icon {
+  font-size: 14px;
+}
+
+.network-card-header .network-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.network-card .network-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.network-card .network-service-tag {
+  font-size: 10px;
+  background: rgba(251, 146, 60, 0.1);
+  color: #fb923c;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 146, 60, 0.15);
+  font-weight: 500;
+}
+
+/* ── Empty/Error states ─────────────────────── */
+.topologia-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  background: rgba(23, 23, 30, 0.7);
+  border: 1px solid rgba(147, 51, 234, 0.12);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.topologia-empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.3;
+}
+
+.topologia-empty-title {
+  font-size: 16px;
+  color: var(--text);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.topologia-empty-text {
+  font-size: 13px;
+  color: var(--text-muted);
+  max-width: 400px;
+}
+
+/* ── Legend ───────────────────────────────────── */
+.topologia-legend {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  border: 1px solid rgba(147, 51, 234, 0.06);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* ── Loading ──────────────────────────────────── */
+.topologia-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px;
+  color: var(--text-muted);
+  gap: 12px;
+}

@@ -577,6 +577,94 @@ def files_remove():
         return jsonify({'ok': False, 'error': str(e)})
 
 
+# ── Swarm Topology API ─────────────────────────────────────────────────
+
+@app.route('/api/docker/swarm-topology')
+def docker_swarm_topology():
+    nodes_result = docker_run(['docker', 'node', 'ls', '--format', '{{json .}}'])
+    nodes = []
+    if nodes_result['ok'] and nodes_result['output']:
+        for l in nodes_result['output'].split('\n'):
+            l = l.strip()
+            if l:
+                try:
+                    nodes.append(json.loads(l))
+                except json.JSONDecodeError:
+                    pass
+
+    svc_result = docker_run(['docker', 'service', 'ls', '--format', '{{json .}}'])
+    raw_services = []
+    if svc_result['ok'] and svc_result['output']:
+        for l in svc_result['output'].split('\n'):
+            l = l.strip()
+            if l:
+                try:
+                    raw_services.append(json.loads(l))
+                except json.JSONDecodeError:
+                    pass
+
+    services = []
+    for s in raw_services:
+        sname = s.get('Name', '')
+        networks = []
+        if sname:
+            insp = docker_run(['docker', 'service', 'inspect', sname])
+            if insp['ok'] and insp['output']:
+                try:
+                    parsed = json.loads(insp['output'])
+                    if isinstance(parsed, list) and len(parsed) > 0:
+                        spec = parsed[0].get('Spec', {})
+                        net_cfg = spec.get('Networks', [])
+                        net_ids = [n.get('Target', '') for n in net_cfg if n.get('Target')]
+                        for net_id in net_ids:
+                            net_insp = docker_run(['docker', 'network', 'inspect', net_id, '--format', '{{.Name}}'])
+                            if net_insp['ok'] and net_insp['output']:
+                                networks.append(net_insp['output'].strip())
+                            else:
+                                networks.append(net_id[:12])
+                except (json.JSONDecodeError, KeyError, IndexError):
+                    pass
+        services.append({
+            'ID': s.get('ID', ''),
+            'Name': sname,
+            'Mode': s.get('Mode', ''),
+            'Replicas': s.get('Replicas', ''),
+            'Image': s.get('Image', ''),
+            'Ports': s.get('Ports', ''),
+            'Networks': networks,
+        })
+
+    tasks = []
+    for s in raw_services:
+        sname = s.get('Name', '')
+        if not sname:
+            continue
+        ps = docker_run(['docker', 'service', 'ps', '--format', '{{json .}}', sname])
+        if ps['ok'] and ps['output']:
+            for l in ps['output'].split('\n'):
+                l = l.strip()
+                if l:
+                    try:
+                        t = json.loads(l)
+                        t['ServiceName'] = sname
+                        tasks.append(t)
+                    except json.JSONDecodeError:
+                        pass
+
+    net_result = docker_run(['docker', 'network', 'ls', '--filter', 'scope=swarm', '--format', '{{json .}}'])
+    networks = []
+    if net_result['ok'] and net_result['output']:
+        for l in net_result['output'].split('\n'):
+            l = l.strip()
+            if l:
+                try:
+                    networks.append(json.loads(l))
+                except json.JSONDecodeError:
+                    pass
+
+    return jsonify({'ok': True, 'nodes': nodes, 'services': services, 'tasks': tasks, 'networks': networks})
+
+
 # ── File API ────────────────────────────────────────────────────────────
 
 @app.route('/api/files/list')

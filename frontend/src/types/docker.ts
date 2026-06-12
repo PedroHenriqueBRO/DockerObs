@@ -85,6 +85,44 @@ export interface SwarmStack {
   Namespace?: string;
 }
 
+export interface TopologyNode extends SwarmNode {}
+
+export interface TopologyService {
+  ID?: string;
+  Name?: string;
+  Mode?: string;
+  Replicas?: string;
+  Image?: string;
+  Ports?: string;
+  Networks?: string[];
+}
+
+export interface TopologyTask {
+  ID?: string;
+  Image?: string;
+  DesiredState?: string;
+  CurrentState?: string;
+  Node?: string;
+  ServiceName?: string;
+  Error?: string;
+}
+
+export interface TopologyNetwork {
+  ID?: string;
+  Name?: string;
+  Driver?: string;
+  Scope?: string;
+}
+
+export interface SwarmTopologyResponse {
+  ok: boolean;
+  error?: string;
+  nodes: TopologyNode[];
+  services: TopologyService[];
+  tasks: TopologyTask[];
+  networks: TopologyNetwork[];
+}
+
 export interface FileEntry {
   name: string;
   is_dir: boolean;

@@ -3,8 +3,8 @@
   <img alt="DockerObs" src="https://img.shields.io/badge/status-active-1d4ed8?style=for-the-badge&logo=docker&logoColor=white">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.7-9333ea?style=for-the-badge">
-  <img alt="v2.7" src="https://img.shields.io/badge/version-v2.7-2563eb?style=for-the-badge">
+  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.8-9333ea?style=for-the-badge">
+  <img alt="v2.8" src="https://img.shields.io/badge/version-v2.8-2563eb?style=for-the-badge">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/license-MIT-7e22ce?style=for-the-badge">
@@ -41,7 +41,19 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 
 ---
 
-## O Que Mudou — v1.0 → v2.7
+## O Que Mudou — v1.0 → v2.8
+
+### v2.8 (12/06/2026) — Visualizador de Topologia Swarm
+
+| Aspecto | Antes | Agora |
+|---------|-------|-------|
+| **Sidebar DockerSwarm** | 2 sub-itens | **3 sub-itens**: Observabilidade Swarm + Topologia Swarm + Swarm Files |
+| **Visualização do cluster** | Tabela `docker node ls` apenas | **Grafo visual** com nós, serviços e réplicas em cards expansíveis |
+| **Redes Overlay** | Não visível | **Mapa de redes overlay** mostrando quais serviços compartilham cada rede |
+| **Routing Mesh** | Não representado | **Diagrama SVG** explicativo com routing mesh e conectividade overlay |
+| **Endpoint** | — | Novo `/api/docker/swarm-topology` com dados estruturados |
+| **Páginas** | 8 páginas | **9 páginas** (nova SwarmTopologia) |
+| **Versão** | v2.7 | **v2.8** |
 
 ### v2.7 (12/06/2026) — Filtro nos Container Logs
 
@@ -224,6 +236,13 @@ O DockerSwarm foi dividido em **duas sub-seções** na sidebar:
 - `docker service ls` com **nome clicável** → modal de ações (scale + update-image)
 - `docker service ps` com tasks de todos os serviços
 - Busca de `docker stack services`
+
+**🔗 Topologia Swarm** (`/swarm/topologia`):
+- **Grafo visual** do cluster com cards de nós, serviços e réplicas expansíveis
+- **Redes Overlay** — mapa de conectividade entre serviços
+- **Diagrama Routing Mesh** explicativo em SVG
+- Resumo com contadores (nós, serviços, réplicas, redes)
+- Legendas de cores e auto-refresh a cada 10s
 
 **📝 Swarm Files** (`/swarm/files`):
 - Navegador e editor de arquivos Swarm em **tela cheia** (igual DockerFile/Compose)

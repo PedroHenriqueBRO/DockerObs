@@ -30,6 +30,7 @@ const navItems: NavItem[] = [
     icon: Server,
     children: [
       { path: '/swarm/observabilidade', label: 'Observabilidade Swarm' },
+      { path: '/swarm/topologia', label: 'Topologia Swarm' },
       { path: '/swarm/files', label: 'Swarm Files' },
     ],
   },
