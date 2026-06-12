@@ -887,7 +887,6 @@ def handle_build_start(data):
     section = data.get('section', 'dockerfile')
     workdir = data.get('workdir', '')
     tag = data.get('tag', '')
-    raw_dockerfile = data.get('dockerfile', '')
     raw_context = data.get('context', '')
     base = get_base_dir(section)
 
@@ -910,16 +909,6 @@ def handle_build_start(data):
         return
 
     cmd = ['docker', 'build']
-    if raw_dockerfile:
-        if raw_dockerfile.startswith('/'):
-            df_path = raw_dockerfile  # path absoluto
-        else:
-            df_path = safe_path(context_dir, raw_dockerfile)
-        if df_path and os.path.isfile(df_path):
-            cmd.extend(['-f', df_path])
-        else:
-            emit('build:output', {'line': f'❌ Dockerfile not found: {df_path}', 'done': True, 'exit_code': 1})
-            return
     if tag:
         cmd.extend(['-t', tag])
     cmd.append('.')

@@ -52,6 +52,7 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 | **Contagem de réplicas** | Mostrava tasks shutdown/desligadas (ex: 6 tasks, 3 running) | Filtra por `DesiredState` case-insensitive — mostra só réplicas ativas |
 | **InspectModal azul** | Modal quebrava a tela: CSS vars erradas + hook `useCallback` após early return (violação regra dos hooks) | Hooks na ordem correta, CSS vars com prefixo `--color-*`, overlay mais suave (opacidade 0.5, sem blur) |
 | **DockerExec "exit"** | Após digitar `exit` no terminal xterm, sessão continuava como ativa (isDone nunca atualizava). Na correção, handleClose referenciado antes da declaração const → tela azul (ReferenceError — temporal dead zone) | useCallback movidos antes dos useEffect. isDone reage a execRawData. Auto-close 3s depois volta ao estado inicial |
+| **DockerBuild `-f`** | Opção `-f` com checkbox + input para caminho personalizado do Dockerfile | Removido: build sempre usa `Dockerfile` do diretório de contexto (pwd). UI simplificada (só `-t` e Context) |
 | **Footer** | Exibia data fixa `14/06/2026` | Removeu data do footer — só versão |
 | **Estilo da topologia real** | Lista simples com bolinhas e texto | **Cards retangulares** com fundo colorido e label `serviço:réplicas` em monospace — igual ao diagrama conceitual |
 | **Routing Mesh overlay** | Linhas no final do SVG apenas | Linhas posicionadas **entre nós**, no mesmo estilo do diagrama de demonstração |
