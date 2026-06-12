@@ -3,8 +3,8 @@
   <img alt="DockerObs" src="https://img.shields.io/badge/status-active-1d4ed8?style=for-the-badge&logo=docker&logoColor=white">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.8-9333ea?style=for-the-badge">
-  <img alt="v2.8" src="https://img.shields.io/badge/version-v2.8-2563eb?style=for-the-badge">
+  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.9-9333ea?style=for-the-badge">
+  <img alt="v2.9" src="https://img.shields.io/badge/version-v2.9-2563eb?style=for-the-badge">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/license-MIT-7e22ce?style=for-the-badge">
@@ -239,8 +239,9 @@ O DockerSwarm foi dividido em **duas sub-seções** na sidebar:
 
 **🔗 Topologia Swarm** (`/swarm/topologia`):
 - **Grafo visual** do cluster com cards de nós, serviços e réplicas expansíveis
+- **Diagrama SVG conceitual** do Routing Mesh com overlays conectando nós
+- **Diagrama SVG dinâmico** da topologia real: nós, serviços com contagem de réplicas e redes overlay compartilhadas
 - **Redes Overlay** — mapa de conectividade entre serviços
-- **Diagrama Routing Mesh** explicativo em SVG
 - Resumo com contadores (nós, serviços, réplicas, redes)
 - Legendas de cores e auto-refresh a cada 10s
 

@@ -308,6 +308,13 @@
   margin-top: 8px;
 }
 
+/* ── Real Topology Section ────────────────────── */
+.real-topology-section {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(147, 51, 234, 0.1);
+}
+
 /* ── Network cards ───────────────────────────── */
 .network-card-list {
   display: grid;

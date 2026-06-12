@@ -40,7 +40,8 @@ Lista completa de stacks com nome clicável para ver services. Botão **Remove**
 **Endpoint:** `/api/docker/swarm-topology` — coleta nodes, services (com redes overlay via inspect), tasks e redes overlay em uma chamada.
 
 **Visualização:**
-- **Diagrama Routing Mesh** em SVG: representação conceitual de como o routing mesh do Swarm e as redes overlay conectam serviços entre nós
+- **Diagrama SVG conceitual** do Routing Mesh: representação ilustrativa de como o routing mesh do Swarm e as redes overlay conectam serviços entre nós (3 nós de exemplo com labels nos gaps entre eles)
+- **Diagrama SVG dinâmico** da topologia real: renderiza os dados atuais do cluster — nós com seus serviços, contagem de réplicas por serviço em cada nó, e linhas tracejadas para redes overlay compartilhadas entre nós
 - **Cards de Nós**: grid responsivo com cada nó mostrando:
   - Nome, ID, Status, badge Manager/Leader/Worker
   - Serviços rodando naquele nó com bolinha colorida por service
