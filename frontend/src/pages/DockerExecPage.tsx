@@ -15,35 +15,7 @@ const DockerExecPage: React.FC = () => {
   const [isDone, setIsDone] = useState(false);
   const [lines, setLines] = useState<string[]>([]);
 
-  // Monitorar estado de execução (só execLines, não execRawData — evitar re-render por chunk)
-  useEffect(() => {
-    setLines(execLines);
-    setIsDone(execDoneRef.current);
-  }, [execLines, execDoneRef, execRawData]);
-
-  // Auto-close 3s após sessão finalizada
-  useEffect(() => {
-    if (isDone && execMode === 'bash') {
-      const timer = setTimeout(() => handleClose(), 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [isDone, execMode, handleClose]);
-
-  // Fallback bash → sh (quando raw data finaliza com erro)
-  useEffect(() => {
-    if (execMode === 'bash' && isDone && execRawData?.data) {
-      const lastData = execRawData.data;
-      if (
-        lastData.includes('not found') ||
-        lastData.includes('executable file not found') ||
-        lastData.includes('No such file')
-      ) {
-        setLines([]);
-        setIsDone(false);
-        execStart(activeContainer!, 'sh');
-      }
-    }
-  }, [isDone, execRawData, execMode, activeContainer, execStart]);
+  // ── useCallbacks primeiro (evitar temporal dead zone nos useEffect) ──
 
   const handleClose = useCallback(() => {
     if (execMode === 'bash') {
@@ -84,6 +56,38 @@ const DockerExecPage: React.FC = () => {
   const handleResize = useCallback((cols: number, rows: number) => {
     execResize(cols, rows);
   }, [execResize]);
+
+  // ── Effects ──
+
+  // Monitorar estado de execução
+  useEffect(() => {
+    setLines(execLines);
+    setIsDone(execDoneRef.current);
+  }, [execLines, execDoneRef, execRawData]);
+
+  // Auto-close 3s após sessão finalizada
+  useEffect(() => {
+    if (isDone && execMode === 'bash') {
+      const timer = setTimeout(() => handleClose(), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [isDone, execMode, handleClose]);
+
+  // Fallback bash → sh (quando raw data finaliza com erro)
+  useEffect(() => {
+    if (execMode === 'bash' && isDone && execRawData?.data) {
+      const lastData = execRawData.data;
+      if (
+        lastData.includes('not found') ||
+        lastData.includes('executable file not found') ||
+        lastData.includes('No such file')
+      ) {
+        setLines([]);
+        setIsDone(false);
+        execStart(activeContainer!, 'sh');
+      }
+    }
+  }, [isDone, execRawData, execMode, activeContainer, execStart]);
 
   return (
     <div className="page animate-fade-in h-full flex flex-col">
