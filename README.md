@@ -50,7 +50,7 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 | **JSON.parse ao atualizar imagem** | Toast de erro "unexpected character" mesmo com update OK | Comando com `--detach` + `.catch()` silencioso nos refreshes |
 | **Redes Overlay do Cluster** | "Nenhuma rede overlay detectada" quando serviço não explicitava networks | Busca também por `Endpoint.VirtualIPs` (redes reais com IP) |
 | **Contagem de réplicas** | Mostrava tasks shutdown/desligadas (ex: 6 tasks, 3 running) | Filtra por `DesiredState` case-insensitive — mostra só réplicas ativas |
-| **InspectModal azul** | Modal ficava com fundo transparente por CSS vars erradas (`--sidebar` em vez de `--color-sidebar`) | Corrigidas todas as variáveis CSS nos modais (InspectModal, ServiceActionModal) |
+| **InspectModal azul** | Modal quebrava a tela: CSS vars erradas + hook `useCallback` após early return (violação regra dos hooks) | Hooks na ordem correta, CSS vars com prefixo `--color-*`, overlay mais suave (opacidade 0.5, sem blur) |
 | **Footer** | Exibia data fixa `14/06/2026` | Removeu data do footer — só versão |
 | **Estilo da topologia real** | Lista simples com bolinhas e texto | **Cards retangulares** com fundo colorido e label `serviço:réplicas` em monospace — igual ao diagrama conceitual |
 | **Routing Mesh overlay** | Linhas no final do SVG apenas | Linhas posicionadas **entre nós**, no mesmo estilo do diagrama de demonstração |

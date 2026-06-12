@@ -12,15 +12,14 @@ interface InspectModalProps {
 
 const InspectModal: React.FC<InspectModalProps> = ({ isOpen, title, jsonContent, onClose }) => {
   const [copied, setCopied] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
-  if (!isOpen) return null;
-
+  // Hooks SEMPRE antes do early return (regra dos hooks do React)
   const handleCopy = useCallback(async () => {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(jsonContent);
       } else {
-        // Fallback para HTTP ou ambientes sem clipboard API
         const textarea = document.createElement('textarea');
         textarea.value = jsonContent;
         textarea.style.position = 'fixed';
@@ -36,6 +35,8 @@ const InspectModal: React.FC<InspectModalProps> = ({ isOpen, title, jsonContent,
       showError('Não foi possível copiar o conteúdo');
     }
   }, [jsonContent]);
+
+  if (!isOpen) return null;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
