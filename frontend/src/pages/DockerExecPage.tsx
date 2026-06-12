@@ -19,7 +19,15 @@ const DockerExecPage: React.FC = () => {
   useEffect(() => {
     setLines(execLines);
     setIsDone(execDoneRef.current);
-  }, [execLines, execDoneRef]);
+  }, [execLines, execDoneRef, execRawData]);
+
+  // Auto-close 3s após sessão finalizada
+  useEffect(() => {
+    if (isDone && execMode === 'bash') {
+      const timer = setTimeout(() => handleClose(), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [isDone, execMode, handleClose]);
 
   // Fallback bash → sh (quando raw data finaliza com erro)
   useEffect(() => {
