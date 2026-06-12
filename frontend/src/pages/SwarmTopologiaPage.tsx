@@ -163,9 +163,10 @@ function RealTopologyDiagram({ nodes, services, tasks, networks }: {
   tasks: TopologyTask[];
   networks: TopologyNetwork[];
 }) {
-  // Mapa: service → node → tasks[]
+  // Mapa: service → node → tasks[] (só running)
   const tasksBySvN: Record<string, Record<string, TopologyTask[]>> = {};
   for (const t of tasks) {
+    if (t.DesiredState !== 'running') continue;
     const sn = t.ServiceName || '';
     const nd = t.Node || '';
     if (!tasksBySvN[sn]) tasksBySvN[sn] = {};
@@ -419,11 +420,12 @@ const SwarmTopologiaPage: React.FC = () => {
   useEffect(() => { fetchTopology(); }, [fetchTopology]);
   useAutoRefresh(fetchTopology, AUTO_REFRESH_INTERVAL, true);
 
-  // Tasks agrupadas por service name e node
+  // Tasks agrupadas por service name e node (só running)
   const tasksByServiceNode = useMemo(() => {
     const map: Record<string, Record<string, TopologyTask[]>> = {};
     if (!data) return map;
-    for (const t of data.tasks) {
+    const runningTasks = data.tasks.filter(t => t.DesiredState === 'running');
+    for (const t of runningTasks) {
       const sn = t.ServiceName || '';
       const node = t.Node || '';
       if (!map[sn]) map[sn] = {};
@@ -467,7 +469,7 @@ const SwarmTopologiaPage: React.FC = () => {
   // Resumo
   const nodeCount = data?.nodes?.length || 0;
   const svcCount = data?.services?.length || 0;
-  const taskCount = data?.tasks?.length || 0;
+  const taskCount = data?.tasks?.filter(t => t.DesiredState === 'running')?.length || 0;
   const netCount = data?.networks?.length || 0;
 
   if (loading) {

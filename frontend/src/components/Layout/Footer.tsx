@@ -1,6 +1,6 @@
 import React from 'react';
 import { Github } from 'lucide-react';
-import { APP_VERSION, BUILD_DATE } from '../../utils/formatters';
+import { APP_VERSION } from '../../utils/formatters';
 
 const Footer: React.FC = () => {
   return (
@@ -16,8 +16,6 @@ const Footer: React.FC = () => {
       </a>
       <div className="flex items-center gap-2 text-xs text-slate-600">
         <span>{APP_VERSION}</span>
-        <span className="text-docker-400/30">|</span>
-        <span>{BUILD_DATE}</span>
       </div>
     </footer>
   );
