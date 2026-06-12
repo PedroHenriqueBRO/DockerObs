@@ -28,5 +28,5 @@ export function formatDate(date: Date): string {
   return `${d}/${m}/${y}`;
 }
 
-export const APP_VERSION = 'v2.9';
+export const APP_VERSION = 'v2.10';
 export const BUILD_DATE = '14/06/2026';

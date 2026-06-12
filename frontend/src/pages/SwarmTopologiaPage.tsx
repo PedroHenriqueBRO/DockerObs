@@ -210,17 +210,30 @@ function RealTopologyDiagram({ nodes, services, tasks, networks }: {
 
   if (nodes.length === 0) return null;
 
-  // Layout dinâmico
+  // Layout dinâmico (mesmo estilo do diagrama conceitual)
   const SVG_W = 800;
-  const NODE_W = Math.min(200, Math.max(130, (SVG_W - 40 - (nodes.length - 1) * 20) / nodes.length));
-  const GAP = 20;
+  const NODE_W = Math.min(200, Math.max(160, (SVG_W - 40 - (nodes.length - 1) * 30) / nodes.length));
+  const GAP = 30;
   const TOTAL_W = nodes.length * NODE_W + (nodes.length - 1) * GAP;
   const OFFSET = Math.max(10, (SVG_W - TOTAL_W) / 2);
-  const BOX_H = 60 + 30; // header + padding
-  const ROW_H = 28;
+  const CARD_H = 30;       // altura de cada card de serviço (igual ao demo)
+  const CARD_GAP = 8;      // gap entre cards
+  const HEADER_H = 42;     // altura do header do nó
   const MAX_SVC_VISIBLE = 4;
-  const SVG_H = 100 + Math.min(MAX_SVC_VISIBLE, Math.max(...nodes.map(nd => (svcByNode[nd.Hostname || ''] || []).length), 1)) * (ROW_H + 4) + (activeOverlays.length > 0 ? 60 : 20);
-  const NODE_H = SVG_H - 90;
+  const maxSvcCount = Math.min(MAX_SVC_VISIBLE, Math.max(...nodes.map(nd => (svcByNode[nd.Hostname || ''] || []).length), 1));
+  const cardsHeight = maxSvcCount * (CARD_H + CARD_GAP) - CARD_GAP;
+  const overlayArea = activeOverlays.some(([, nds]) => nds.size >= 2) ? 40 : 0;
+  const NODE_H = HEADER_H + 16 + cardsHeight + 20 + overlayArea;
+  const SVG_H = 56 + NODE_H + 10;
+
+  // Y base do overlay (logo abaixo dos cards de serviço, dentro do nó)
+  const overlayY = 56 + HEADER_H + 16 + cardsHeight + 12;
+
+  // Helper: cores consistentes por network name
+  function netColor(name: string): string {
+    const idx = [...name].reduce((a, c) => a + c.charCodeAt(0), 0);
+    return ['#22d3ee', '#fb923c', '#a78bfa', '#4ade80', '#f472b6', '#facc15'][idx % 6];
+  }
 
   return (
     <div className="overlay-diagram-container">
@@ -238,38 +251,11 @@ function RealTopologyDiagram({ nodes, services, tasks, networks }: {
           <rect x="5" y="46" width={SVG_W - 10} height={SVG_H - 56} rx="10" fill="none" stroke="rgba(168,85,247,0.12)" strokeWidth="1" strokeDasharray="6,3" />
           <text x={SVG_W - 10} y="54" textAnchor="end" fill="#a855f7" fontSize="8" fontFamily="Inter, sans-serif" fontStyle="italic">Routing Mesh</text>
 
-          {/* ── Overlay lines ── */}
-          {activeOverlays.map(([netName, connNodes]) => {
-            const nArr = [...connNodes].filter(n => nodes.some(nd => nd.Hostname === n));
-            if (nArr.length < 2) return null;
-            const colorIdx = [...netName].reduce((a, c) => a + c.charCodeAt(0), 0);
-            const colors = ['#22d3ee', '#fb923c', '#a78bfa', '#4ade80', '#f472b6', '#facc15'];
-            const color = colors[colorIdx % colors.length];
-            const yBase = SVG_H - 50;
-            const xMin = Math.min(...nArr.map(nn => {
-              const idx = nodes.findIndex(nd => nd.Hostname === nn);
-              return OFFSET + idx * (NODE_W + GAP) + NODE_W / 2;
-            }));
-            const xMax = Math.max(...nArr.map(nn => {
-              const idx = nodes.findIndex(nd => nd.Hostname === nn);
-              return OFFSET + idx * (NODE_W + GAP) + NODE_W / 2;
-            }));
-            return (
-              <g key={netName}>
-                <line x1={xMin} y1={yBase} x2={xMax} y2={yBase} stroke={color} strokeWidth="1.5" strokeDasharray="5,3" opacity="0.5" />
-                <rect x={(xMin + xMax) / 2 - (netName.length * 5 + 20)} y={yBase - 9} width={netName.length * 10 + 40} height="18" rx="9"
-                  fill="rgba(0,0,0,0.4)" stroke={color} strokeWidth="0.5" strokeOpacity="0.3" />
-                <text x={(xMin + xMax) / 2} y={yBase + 4} textAnchor="middle" fill={color} fontSize="8" fontWeight="500" fontFamily="Inter, sans-serif">
-                  {netName}
-                </text>
-              </g>
-            );
-          })}
-
           {/* ── Nodes ── */}
           {nodes.map((node, idx) => {
             const hostname = node.Hostname || '-';
             const x = OFFSET + idx * (NODE_W + GAP);
+            const center = x + NODE_W / 2;
             const msLabel = formatManagerStatus(node.ManagerStatus);
             const iconType = getNodeIconType(node.ManagerStatus);
             const svcsHere = svcByNode[hostname] || [];
@@ -279,32 +265,32 @@ function RealTopologyDiagram({ nodes, services, tasks, networks }: {
             return (
               <g key={node.ID || hostname}>
                 {/* Node box */}
-                <rect x={x} y="48" width={NODE_W} height={NODE_H} rx="8" fill="rgba(23,23,30,0.6)" stroke="rgba(147,51,234,0.15)" strokeWidth="1" />
+                <rect x={x} y="56" width={NODE_W} height={NODE_H} rx="8" fill="rgba(23,23,30,0.6)" stroke="rgba(147,51,234,0.15)" strokeWidth="1" />
                 {/* Header background */}
-                <rect x={x} y="48" width={NODE_W} height="30" rx="8" fill="rgba(0,0,0,0.2)" />
-                <rect x={x} y="68" width={NODE_W} height="10" fill="rgba(0,0,0,0.2)" />
+                <rect x={x} y="56" width={NODE_W} height={HEADER_H} rx="8" fill="rgba(0,0,0,0.25)" />
+                <rect x={x} y={56 + HEADER_H - 10} width={NODE_W} height="10" fill="rgba(0,0,0,0.25)" />
 
                 {/* Node icon + name */}
-                <text x={x + 8} y="67" fontSize="12" fill={
+                <text x={x + 10} y={56 + HEADER_H / 2 + 5} fontSize="14" fill={
                   iconType === 'leader' ? '#facc15' : iconType === 'manager' ? '#a855f7' : '#22d3ee'
-                } fontFamily="sans-serif">
+                } fontFamily="sans-serif" textAnchor="middle">
                   {iconType === 'leader' ? '★' : iconType === 'manager' ? '⬡' : '●'}
                 </text>
-                <text x={x + 24} y="67" fill="#e2e8f0" fontSize="11" fontWeight="600" fontFamily="Inter, sans-serif">
+                <text x={x + 28} y={56 + HEADER_H / 2 + 5} fill="#e2e8f0" fontSize="12" fontWeight="600" fontFamily="Inter, sans-serif">
                   {hostname}
                 </text>
                 {/* Badge */}
-                <rect x={x + NODE_W - 6 - (msLabel.length * 7 + 12)} y="53" rx="8" width={msLabel.length * 7 + 12} height="16"
+                <rect x={x + NODE_W - 8 - (msLabel.length * 8 + 14)} y={56 + HEADER_H / 2 - 8} rx="8" width={msLabel.length * 8 + 14} height="16"
                   fill={iconType === 'leader' ? 'rgba(250,204,21,0.15)' : iconType === 'manager' ? 'rgba(168,85,247,0.15)' : 'rgba(34,211,238,0.12)'}
                   stroke={iconType === 'leader' ? 'rgba(250,204,21,0.2)' : iconType === 'manager' ? 'rgba(168,85,247,0.2)' : 'rgba(34,211,238,0.15)'}
                   strokeWidth="0.5" />
-                <text x={x + NODE_W - 6 - ((msLabel.length * 7 + 12) / 2)} y="64" textAnchor="middle"
+                <text x={x + NODE_W - 8 - ((msLabel.length * 8 + 14) / 2)} y={56 + HEADER_H / 2 + 4} textAnchor="middle"
                   fill={iconType === 'leader' ? '#facc15' : iconType === 'manager' ? '#a855f7' : '#22d3ee'}
-                  fontSize="8" fontWeight="600" fontFamily="Inter, sans-serif">{msLabel}</text>
+                  fontSize="9" fontWeight="600" fontFamily="Inter, sans-serif">{msLabel}</text>
 
-                {/* Services */}
+                {/* Cards de serviço (estilo = diagrama conceitual) */}
                 {svcsHere.length === 0 && (
-                  <text x={x + NODE_W / 2} y={48 + NODE_H / 2} textAnchor="middle" fill="#64748b" fontSize="9" fontFamily="Inter, sans-serif">
+                  <text x={center} y={56 + HEADER_H + 30} textAnchor="middle" fill="#64748b" fontSize="9" fontFamily="Inter, sans-serif">
                     Nenhum serviço
                   </text>
                 )}
@@ -312,21 +298,50 @@ function RealTopologyDiagram({ nodes, services, tasks, networks }: {
                   const sname = svc.Name || '-';
                   const color = strToColor(sname);
                   const cnt = (tasksBySvN[sname] || {})[hostname]?.length || 0;
-                  const sy = 88 + si * (ROW_H + 4);
+                  const sy = 56 + HEADER_H + 12 + si * (CARD_H + CARD_GAP);
                   return (
                     <g key={sname}>
-                      <circle cx={x + 10} cy={sy + 7} r="4" fill={color} />
-                      <text x={x + 20} y={sy + 10} fill="#cbd5e1" fontSize="9" fontFamily="Inter, sans-serif" fontWeight="500">{sname}</text>
-                      <rect x={x + NODE_W - 6 - 20} y={sy} width="20" height="14" rx="4" fill="rgba(0,0,0,0.25)" />
-                      <text x={x + NODE_W - 6 - 10} y={sy + 10} textAnchor="middle" fill="#94a3b8" fontSize="8" fontFamily="JetBrains Mono, monospace">{cnt}</text>
+                      {/* Card retangular (igual ao demo) */}
+                      <rect x={x + 10} y={sy} width={NODE_W - 20} height={CARD_H} rx="6"
+                        fill={`${color}18`} stroke={`${color}30`} strokeWidth="1" />
+                      {/* Nome do serviço:réplicas em monospace */}
+                      <text x={x + NODE_W / 2} y={sy + CARD_H / 2 + 4} textAnchor="middle" fill={color}
+                        fontSize="10" fontWeight="500" fontFamily="JetBrains Mono, monospace">
+                        {sname}:{cnt}
+                      </text>
                     </g>
                   );
                 })}
                 {extra > 0 && (
-                  <text x={x + NODE_W / 2} y={88 + MAX_SVC_VISIBLE * (ROW_H + 4) + 6} textAnchor="middle" fill="#64748b" fontSize="8" fontFamily="Inter, sans-serif">
+                  <text x={center} y={56 + HEADER_H + 12 + MAX_SVC_VISIBLE * (CARD_H + CARD_GAP) - CARD_GAP + 14} textAnchor="middle" fill="#64748b" fontSize="8" fontFamily="Inter, sans-serif">
                     +{extra} serviços
                   </text>
                 )}
+              </g>
+            );
+          })}
+
+          {/* ── Overlay lines entre nós (igual ao demo) ── */}
+          {activeOverlays.map(([netName, connNodes]) => {
+            const nArr = [...connNodes].filter(n => nodes.some(nd => nd.Hostname === n));
+            if (nArr.length < 2) return null;
+            const color = netColor(netName);
+            const getCX = (nn: string) => {
+              const idx = nodes.findIndex(nd => nd.Hostname === nn);
+              return OFFSET + idx * (NODE_W + GAP) + NODE_W / 2;
+            };
+            const xMin = Math.min(...nArr.map(getCX));
+            const xMax = Math.max(...nArr.map(getCX));
+            // Calcula labelWidth baseado no nome
+            const labelWidth = Math.max(60, netName.length * 7.5 + 30);
+            return (
+              <g key={netName}>
+                <line x1={xMin} y1={overlayY} x2={xMax} y2={overlayY} stroke={color} strokeWidth="1.5" strokeDasharray="6,3" opacity="0.6" />
+                <rect x={(xMin + xMax) / 2 - labelWidth / 2} y={overlayY - 10} width={labelWidth} height="20" rx="10"
+                  fill="rgba(0,0,0,0.5)" stroke={color} strokeWidth="0.5" strokeOpacity="0.3" />
+                <text x={(xMin + xMax) / 2} y={overlayY + 4} textAnchor="middle" fill={color} fontSize="8" fontWeight="600" fontFamily="Inter, sans-serif">
+                  {netName}
+                </text>
               </g>
             );
           })}

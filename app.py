@@ -483,7 +483,8 @@ def docker_service_update_image():
     image = data.get('image', '')
     if not service or not image:
         return jsonify({'ok': False, 'error': 'service and image are required'})
-    result = docker_run(['docker', 'service', 'update', '--force', '--image', image, service])
+    log.info('docker service update --detach --force --image %s %s', image, service)
+    result = docker_run(['docker', 'service', 'update', '--detach', '--force', '--image', image, service])
     return jsonify(result)
 
 
@@ -613,9 +614,26 @@ def docker_swarm_topology():
                 try:
                     parsed = json.loads(insp['output'])
                     if isinstance(parsed, list) and len(parsed) > 0:
+                        # Collect network IDs de Spec.Networks e Endpoint.VirtualIPs
+                        seen_ids = set()
+                        net_ids = []
+
+                        # Spec.Networks (configurado no deploy)
                         spec = parsed[0].get('Spec', {})
-                        net_cfg = spec.get('Networks', [])
-                        net_ids = [n.get('Target', '') for n in net_cfg if n.get('Target')]
+                        for n in spec.get('Networks', []):
+                            tid = n.get('Target', '')
+                            if tid and tid not in seen_ids:
+                                seen_ids.add(tid)
+                                net_ids.append(tid)
+
+                        # Endpoint.VirtualIPs (redes reais com IP atribuído — mais confiável)
+                        ep = parsed[0].get('Endpoint', {})
+                        for vip in ep.get('VirtualIPs', []):
+                            nid = vip.get('NetworkID', '')
+                            if nid and nid not in seen_ids:
+                                seen_ids.add(nid)
+                                net_ids.append(nid)
+
                         for net_id in net_ids:
                             net_insp = docker_run(['docker', 'network', 'inspect', net_id, '--format', '{{.Name}}'])
                             if net_insp['ok'] and net_insp['output']:

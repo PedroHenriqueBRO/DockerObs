@@ -3,8 +3,8 @@
   <img alt="DockerObs" src="https://img.shields.io/badge/status-active-1d4ed8?style=for-the-badge&logo=docker&logoColor=white">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.9-9333ea?style=for-the-badge">
-  <img alt="v2.9" src="https://img.shields.io/badge/version-v2.9-2563eb?style=for-the-badge">
+  <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/version-v2.10-9333ea?style=for-the-badge">
+  <img alt="v2.10" src="https://img.shields.io/badge/version-v2.10-2563eb?style=for-the-badge">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/license-MIT-7e22ce?style=for-the-badge">
@@ -41,7 +41,17 @@ O DockerObs nasceu para preencher essa lacuna: uma interface web bonita, respons
 
 ---
 
-## O Que Mudou — v1.0 → v2.8
+## O Que Mudou — v1.0 → v2.10
+
+### v2.10 (12/06/2026) — Correções na Topologia + Melhorias Visuais
+
+| Aspecto | Antes | Agora |
+|---------|-------|-------|
+| **JSON.parse ao atualizar imagem** | Toast de erro "unexpected character" mesmo com update OK | Comando com `--detach` + `.catch()` silencioso nos refreshes |
+| **Redes Overlay do Cluster** | "Nenhuma rede overlay detectada" quando serviço não explicitava networks | Busca também por `Endpoint.VirtualIPs` (redes reais com IP) |
+| **Estilo da topologia real** | Lista simples com bolinhas e texto | **Cards retangulares** com fundo colorido e label `serviço:réplicas` em monospace — igual ao diagrama conceitual |
+| **Routing Mesh overlay** | Linhas no final do SVG apenas | Linhas posicionadas **entre nós**, no mesmo estilo do diagrama de demonstração |
+| **Versão** | v2.9 | **v2.10** |
 
 ### v2.8 (12/06/2026) — Visualizador de Topologia Swarm
 

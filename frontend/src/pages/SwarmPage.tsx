@@ -136,8 +136,8 @@ const SwarmPage: React.FC = () => {
     const data = await apiPost('/api/docker/service-update-image', { service, image });
     if (data.ok) {
       showSuccess(`Imagem do service "${service}" atualizada para ${image}`);
-      fetchServices();
-      fetchServicePs();
+      fetchServices().catch(() => {});
+      fetchServicePs().catch(() => {});
     } else {
       showError(data.error || `Erro ao atualizar imagem do service ${service}`);
     }
