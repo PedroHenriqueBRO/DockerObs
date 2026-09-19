@@ -9,7 +9,7 @@ services:
         volumes:
             - volumeDockerObs:/root
             - /var/run/docker.sock:/var/run/docker.sock
-            - /home/drux/ArquivosDockerObs:/root/DockerObsRoot
+            - /home/radiohead/Área de trabalho/DockerObs/BindMountDockerObs:/root/DockerObsRoot
         tty: true
         stdin_open: true
         environment:
